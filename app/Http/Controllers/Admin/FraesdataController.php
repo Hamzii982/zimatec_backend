@@ -83,6 +83,24 @@ class FraesdataController extends Controller
             ->with('success', __('fraesdata.upload.success'));
     }
 
+    public function destroy(Project $project, Fraesdata $fraesdata)
+    {
+        abort_unless((int) $fraesdata->project_id === (int) $project->id, 404);
+
+        $documentPath = $fraesdata->document_path;
+        DB::transaction(function () use ($fraesdata) {
+            $fraesdata->delete();
+        });
+
+        if (! Storage::disk('local')->delete($documentPath)) {
+            throw new RuntimeException('Unable to delete the CNC design document.');
+        }
+
+        return redirect()
+            ->route('admin.projects.show', $project)
+            ->with('success', __('fraesdata.delete_success'));
+    }
+
     public function searchMaterials(Request $request)
     {
         $validated = $request->validate([
@@ -94,12 +112,20 @@ class FraesdataController extends Controller
             return response()->json(['data' => []]);
         }
 
-        $materials = Material::query()
-            ->where(function ($query) use ($term) {
+        $materialId = $this->materialIdFromQrPayload($term);
+        $query = Material::query();
+
+        if ($materialId !== null) {
+            $query->whereKey($materialId);
+        } else {
+            $query->where(function ($query) use ($term) {
                 $query->where('name', 'like', '%'.$term.'%')
                     ->orWhere('description', 'like', '%'.$term.'%')
                     ->orWhere('code', 'like', '%'.$term.'%');
-            })
+            });
+        }
+
+        $materials = $query
             ->orderBy('name')
             ->limit(20)
             ->get(['id', 'name', 'code', 'is_werkzeug']);
@@ -107,5 +133,17 @@ class FraesdataController extends Controller
         return response()->json([
             'data' => $materials,
         ]);
+    }
+
+    private function materialIdFromQrPayload(string $value): ?int
+    {
+        $path = parse_url($value, PHP_URL_PATH);
+        $path = is_string($path) ? $path : $value;
+
+        if (preg_match('~/materials/(\d+)/scan/?$~', $path, $matches) === 1) {
+            return (int) $matches[1];
+        }
+
+        return null;
     }
 }

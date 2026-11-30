@@ -3,21 +3,123 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\MaterialQrCodeIndexRequest;
+use App\Http\Requests\PrintMaterialQrCodesRequest;
 use App\Models\Lager;
 use App\Models\Material;
 use App\Models\MaterialConsumption;
 use App\Models\MaterialSheet;
-use App\Models\Supplier;
 use App\Models\Shelf;
+use App\Models\Supplier;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Carbon\Carbon;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class TablarController extends Controller
 {
+    public function qrCodes(MaterialQrCodeIndexRequest $request)
+    {
+        $filters = $request->validated();
+        $selectedIds = array_map('intval', $filters['selected'] ?? []);
+
+        $query = Material::with(['lager:id,name', 'shelf:id,name']);
+        $search = trim((string) ($filters['search'] ?? ''));
+
+        if ($search !== '') {
+            $searchPattern = '%'.$this->escapeLikeWildcards($search).'%';
+            $qrMaterialId = $this->materialIdFromQrPayload($search);
+
+            $query->where(function ($query) use ($searchPattern, $qrMaterialId) {
+                $query->whereRaw("name LIKE ? ESCAPE '!'", [$searchPattern])
+                    ->orWhereRaw("description LIKE ? ESCAPE '!'", [$searchPattern])
+                    ->orWhereRaw("code LIKE ? ESCAPE '!'", [$searchPattern]);
+
+                if ($qrMaterialId !== null) {
+                    $query->orWhere('id', $qrMaterialId);
+                }
+            });
+        }
+
+        foreach (['type', 'lager', 'shelf'] as $filter) {
+            $value = trim((string) ($filters[$filter] ?? ''));
+
+            if ($value === '') {
+                continue;
+            }
+
+            $pattern = '%'.$this->escapeLikeWildcards($value).'%';
+
+            if ($filter === 'type') {
+                $query->whereRaw("type LIKE ? ESCAPE '!'", [$pattern]);
+            } elseif ($filter === 'lager') {
+                $query->whereHas('lager', fn ($lagerQuery) => $lagerQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
+            } else {
+                $query->where(function ($shelfQuery) use ($pattern) {
+                    $shelfQuery->whereHas('shelf', fn ($relatedShelfQuery) => $relatedShelfQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]))
+                        ->orWhereRaw("tablar LIKE ? ESCAPE '!'", [$pattern]);
+                });
+            }
+        }
+
+        $materials = $query
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(50)
+            ->withQueryString();
+
+        return view('admin.tablar.qr-codes.index', compact('materials', 'selectedIds', 'filters'));
+    }
+
+    public function printQrCodes(PrintMaterialQrCodesRequest $request)
+    {
+        $selectedIds = array_map('intval', $request->validated('selected'));
+        $materials = Material::with(['lager:id,name', 'shelf:id,name'])
+            ->whereIn('id', $selectedIds)
+            ->get()
+            ->keyBy('id');
+
+        if ($materials->count() !== count($selectedIds)) {
+            abort(404);
+        }
+
+        $labels = collect($selectedIds)->map(function (int $id) use ($materials) {
+            $material = $materials->get($id);
+            $qrPayload = route('materials.scan', ['material' => $material->id]);
+
+            return [
+                'material' => $material,
+                'qrPayload' => $qrPayload,
+                'qrSvg' => QrCode::format('svg')
+                    ->size(240)
+                    ->generate($qrPayload),
+            ];
+        });
+
+        $pages = $labels->chunk(50);
+
+        return view('admin.tablar.qr-codes.print', compact('pages', 'selectedIds'));
+    }
+
+    private function materialIdFromQrPayload(string $value): ?int
+    {
+        $path = parse_url($value, PHP_URL_PATH);
+        $path = is_string($path) ? $path : $value;
+
+        if (preg_match('~/materials/(\d+)/scan/?$~', $path, $matches) === 1) {
+            return (int) $matches[1];
+        }
+
+        return null;
+    }
+
+    private function escapeLikeWildcards(string $value): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
+    }
+
     public function index(Request $request, int $lager_id)
     {
         $lager = Lager::findOrFail($lager_id);
@@ -62,7 +164,7 @@ class TablarController extends Controller
             $query->forStatus($request->status);
         }
 
-        // Deep-link resolver: ONLY run if an explicit target `id` or `highlight` is provided 
+        // Deep-link resolver: ONLY run if an explicit target `id` or `highlight` is provided
         // (e.g. returning from a show page or deep link), NOT during standard page navigation.
         if ($request->filled('name') && $request->filled('page') && ($request->filled('id') || $request->filled('highlight'))) {
             $unpaginated = (clone $query)->get();
@@ -70,10 +172,10 @@ class TablarController extends Controller
 
             if ($targetId) {
                 $offset = $unpaginated->search(fn ($m) => $m->id === $targetId);
-                
-                // Note: Check your per-page limit here. You use ->paginate(1) lower down, 
+
+                // Note: Check your per-page limit here. You use ->paginate(1) lower down,
                 // so change 30 to your actual per-page number if needed.
-                $perPage = 30; 
+                $perPage = 30;
                 $targetPage = $offset === false ? 1 : (int) (intdiv((int) $offset, $perPage) + 1);
                 $currentPage = (int) $request->input('page', 1);
 
@@ -181,6 +283,7 @@ class TablarController extends Controller
 
         $netChangeInWindow = $events->sum(function ($e) use ($signMap) {
             $sign = $signMap[$e->consumption_type] ?? 1; // audit_adjust and unknowns: raw signed value
+
             return $sign * $e->quantity;
         });
 
@@ -572,9 +675,9 @@ class TablarController extends Controller
             ->orderByDesc('created_at')->paginate(10, ['*'], 'audit_page');
 
         $shelfActivity = MaterialConsumption::select(
-                'shelves.name as tablar',
-                DB::raw('SUM(material_consumption.quantity) as total_used')
-            )
+            'shelves.name as tablar',
+            DB::raw('SUM(material_consumption.quantity) as total_used')
+        )
             ->join('materials', 'materials.id', '=', 'material_consumption.material_id')
             ->leftJoin('shelves', 'shelves.id', '=', 'materials.shelf_id')
             ->whereHas('material', fn ($q) => $q->where('lager_id', $lager_id))

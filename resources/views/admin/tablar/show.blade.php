@@ -25,9 +25,14 @@
                         <div class="col text-center text-sm-start">
                             <h2 id="materialQrHeading" class="h6 fw-bold mb-1">Material per QR-Code scannen</h2>
                             <p class="text-muted small mb-3">Öffnet die Entnahme-, Rückgabe- und Reservierungsoptionen für dieses Material.</p>
-                            <a href="{{ route('admin.materials.qr.download', ['material' => $material->id]) }}" class="zt-btn zt-btn--primary">
-                                <i class="bi bi-download" aria-hidden="true"></i> QR-Code herunterladen
-                            </a>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ route('admin.materials.qr.download', ['material' => $material->id]) }}" class="zt-btn zt-btn--primary">
+                                    <i class="bi bi-download" aria-hidden="true"></i> QR-Code herunterladen
+                                </a>
+                                <a href="{{ route('admin.materials.qr-codes.index') }}" class="zt-btn zt-btn--ghost">
+                                    <i class="bi bi-printer" aria-hidden="true"></i> {{ __('tablar.qr_export.open_selector') }}
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>

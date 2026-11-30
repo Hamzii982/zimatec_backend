@@ -162,6 +162,10 @@
                 class="{{ request()->routeIs('admin.lager.dashboard') ? 'active' : '' }}">
                 Lager Dashboard
             </a>
+            <a href="{{ route('admin.materials.qr-codes.index') }}"
+                class="{{ request()->routeIs('admin.materials.qr-codes.*') ? 'active' : '' }}">
+                {{ __('tablar.qr_export.sidebar_link') }}
+            </a>
 
             @foreach($lagers as $lager)
                 @php

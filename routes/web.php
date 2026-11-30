@@ -259,6 +259,7 @@ Route::middleware(['auth', 'role:admin'])
             Route::middleware('module:projects,delete')->group(function () {
                 Route::delete('/projects/{project}', [AdminProject::class, 'destroy'])->name('projects.destroy');
                 Route::delete('/projects/{project}/positions/{position}', [PositionController::class, 'destroy'])->name('projects.positions.destroy');
+                Route::delete('/projects/{project}/fraesdata/{fraesdata}', [AdminFraesdataController::class, 'destroy'])->name('fraesdata.destroy');
             });
 
             Route::middleware('module:projects,read')->group(function () {
@@ -385,6 +386,11 @@ Route::middleware(['auth', 'role:admin'])
         // Projects Routes
         if (config('modules.tablar')) {
             Route::middleware('module:tablar,read')->group(function () {
+                Route::get('/materials/qr-codes', [AdminTablarController::class, 'qrCodes'])
+                    ->name('materials.qr-codes.index');
+                Route::post('/materials/qr-codes/print', [AdminTablarController::class, 'printQrCodes'])
+                    ->name('materials.qr-codes.print');
+
                 // Lager CRUD
                 Route::get('/lager/dashboard', [AdminTablarController::class, 'dashboard'])->name('lager.dashboard');
                 Route::get('/lager', [AdminLagerController::class, 'lager'])->name('lager.index');

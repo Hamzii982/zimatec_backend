@@ -8,6 +8,7 @@ export default defineConfig({
                 'resources/sass/app.scss',
                 'resources/js/app.js',
                 'resources/js/notifications.js',
+                'resources/js/fraesdata-qr-scanner.js',
             ],
             refresh: true,
         }),

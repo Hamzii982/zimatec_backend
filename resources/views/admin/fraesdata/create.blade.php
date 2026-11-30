@@ -86,6 +86,16 @@
                     >
                     <div id="material-search-status" class="form-text" role="status" aria-live="polite"></div>
                     <div id="material-search-results" class="list-group mt-2" role="list"></div>
+                    <button id="material-qr-start" type="button" class="btn btn-outline-primary btn-sm mt-3"
+                        data-start-label="{{ __('fraesdata.upload.qr_scan_start') }}"
+                        data-stop-label="{{ __('fraesdata.upload.qr_scan_stop') }}">
+                        <i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i>
+                        <span id="material-qr-button-label">{{ __('fraesdata.upload.qr_scan_start') }}</span>
+                    </button>
+                    <video id="material-qr-scanner" class="material-qr-scanner mt-3" autoplay muted playsinline aria-hidden="true"></video>
+                    <div id="material-qr-status" class="form-text" role="status" aria-live="polite">
+                        {{ __('fraesdata.upload.qr_scanner_prompt') }}
+                    </div>
                 </div>
 
                 <div class="zt-form-section mb-3">
@@ -158,6 +168,8 @@
     .zt-fraesdata-form .material-result-code,
     .zt-fraesdata-form .selected-material-code { background: #e7eeff; border: 1px solid #dce6fa; border-radius: 999px; color: #2e5aac; font-size: .7rem; font-weight: 600; padding: .15rem .5rem; }
     .zt-fraesdata-form .zt-material-card { border: 1px solid var(--zt-line); border-radius: 8px; }
+    .zt-fraesdata-form .material-qr-scanner { display: none; width: min(100%, 24rem); max-height: 16rem; border-radius: 8px; background: #1B1F24; object-fit: cover; }
+    .zt-fraesdata-form .material-qr-scanner.is-active { display: block; }
 </style>
 @endpush
 
@@ -170,6 +182,15 @@
         'notes' => __('fraesdata.upload.notes'),
         'articleNumber' => __('fraesdata.upload.article_number'),
         'remove' => __('fraesdata.upload.remove'),
+        'qrScannerUnsupported' => __('fraesdata.upload.qr_scanner_unsupported'),
+        'qrScannerSecureContext' => __('fraesdata.upload.qr_scanner_secure_context'),
+        'qrScannerPermission' => __('fraesdata.upload.qr_scanner_permission'),
+        'qrScannerError' => __('fraesdata.upload.qr_scanner_error'),
+        'qrScannerPrompt' => __('fraesdata.upload.qr_scanner_prompt'),
+        'qrScannerStarting' => __('fraesdata.upload.qr_scanner_starting'),
+        'qrScannerReady' => __('fraesdata.upload.qr_scanner_ready'),
+        'qrNotFound' => __('fraesdata.upload.qr_not_found'),
+        'qrAdded' => __('fraesdata.upload.qr_added'),
     ];
 @endphp
 <script>
@@ -180,11 +201,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('material-search-status');
     const results = document.getElementById('material-search-results');
     const selected = document.getElementById('selected-materials');
+    const qrScanner = document.getElementById('material-qr-scanner');
+    const qrStatus = document.getElementById('material-qr-status');
+    const qrScanButton = document.getElementById('material-qr-start');
+    const qrScanButtonLabel = document.getElementById('material-qr-button-label');
     let rowIndex = 0;
     let debounce;
     let activeRequest;
+    let activeQrRequest;
 
-    function addMaterial(material) {
+    function nextToolNumber() {
+        const numbers = Array.from(selected.querySelectorAll('input[name$="[tool_number]"]'))
+            .map((input) => Number.parseInt(input.value.trim(), 10))
+            .filter((number) => Number.isSafeInteger(number) && number > 0);
+
+        return String(Math.max(0, ...numbers) + 1);
+    }
+
+    function addMaterial(material, assignToolNumber = false) {
         const row = document.createElement('div');
         row.className = 'card card-body p-2 zt-material-card';
 
@@ -235,6 +269,9 @@ document.addEventListener('DOMContentLoaded', () => {
         number.maxLength = 64;
         number.className = 'form-control form-control-sm zt-select';
         number.name = `materials[${rowIndex}][tool_number]`;
+        if (assignToolNumber) {
+            number.value = nextToolNumber();
+        }
         numberWrapper.append(numberLabel, number);
 
         const notesWrapper = document.createElement('div');
@@ -253,6 +290,44 @@ document.addEventListener('DOMContentLoaded', () => {
         row.append(hidden, heading, fields);
         selected.append(row);
         rowIndex += 1;
+    }
+
+    async function addScannedMaterial(payload) {
+        if (activeQrRequest) {
+            activeQrRequest.abort();
+        }
+
+        activeQrRequest = new AbortController();
+        const url = new URL(endpoint, window.location.origin);
+        url.searchParams.set('q', payload);
+
+        try {
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json' },
+                signal: activeQrRequest.signal,
+            });
+
+            if (!response.ok) {
+                throw new Error(messages.searchError);
+            }
+
+            const result = await response.json();
+            if (result.data.length !== 1) {
+                qrStatus.textContent = messages.qrNotFound;
+                return;
+            }
+
+            const material = result.data[0];
+            addMaterial(material, true);
+            qrStatus.textContent = messages.qrAdded
+                .replace(':name', material.name)
+                .replace(':code', material.code || '');
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                console.error('Unable to look up scanned CNC material.', error);
+                qrStatus.textContent = messages.qrScannerError;
+            }
+        }
     }
 
     async function searchMaterials(term) {
@@ -324,6 +399,20 @@ document.addEventListener('DOMContentLoaded', () => {
         status.textContent = '';
         debounce = window.setTimeout(() => searchMaterials(term), 250);
     });
+
+    document.addEventListener('fraesdata:qr-scanned', (event) => {
+        addScannedMaterial(event.detail.payload);
+    });
+    document.addEventListener('fraesdata:qr-status', (event) => {
+        const { status: statusKey } = event.detail;
+        qrStatus.textContent = messages[statusKey] || messages.qrScannerError;
+        qrScanButton.disabled = statusKey === 'qrScannerStarting';
+        qrScanButtonLabel.textContent = statusKey === 'qrScannerReady'
+            ? qrScanButton.dataset.stopLabel
+            : qrScanButton.dataset.startLabel;
+        qrScanner.classList.toggle('is-active', statusKey === 'qrScannerReady');
+    });
 });
 </script>
+@vite('resources/js/fraesdata-qr-scanner.js')
 @endpush

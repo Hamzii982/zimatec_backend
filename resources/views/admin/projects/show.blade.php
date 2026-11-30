@@ -108,6 +108,32 @@
                                             </a>
                                         @endif
                                     </div>
+                                    @if($position->fraesdata->isNotEmpty())
+                                        <ul class="list-group list-group-flush mt-3">
+                                            @foreach($position->fraesdata->sortByDesc('created_at') as $document)
+                                                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-0">
+                                                    <span>
+                                                        <i class="bi bi-file-earmark-text me-1"></i>{{ $document->name }}
+                                                        <small class="text-muted ms-1">{{ $document->created_at->format('d.m.Y H:i') }}</small>
+                                                    </span>
+                                                    <span class="d-flex gap-2">
+                                                        <a href="{{ route('projects.cnc-data.download', [$project, $document]) }}" class="btn btn-outline-secondary btn-sm">
+                                                            <i class="bi bi-eye me-1"></i>{{ __('fraesdata.download') }}
+                                                        </a>
+                                                        @if(auth()->user()?->canDeleteModule('projects'))
+                                                            <form action="{{ route('admin.fraesdata.destroy', [$project, $document]) }}" method="POST" onsubmit="return confirm('{{ __('fraesdata.delete_confirm') }}')">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                                    <i class="bi bi-trash me-1"></i>{{ __('fraesdata.delete_document') }}
+                                                                </button>
+                                                            </form>
+                                                        @endif
+                                                    </span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -223,6 +249,32 @@
                                             </a>
                                         @endif
                                     </div>
+                                    @if($bauteil->fraesdata->isNotEmpty())
+                                        <ul class="list-group list-group-flush mt-3">
+                                            @foreach($bauteil->fraesdata->sortByDesc('created_at') as $document)
+                                                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-0">
+                                                    <span>
+                                                        <i class="bi bi-file-earmark-text me-1"></i>{{ $document->name }}
+                                                        <small class="text-muted ms-1">{{ $document->created_at->format('d.m.Y H:i') }}</small>
+                                                    </span>
+                                                    <span class="d-flex gap-2">
+                                                        <a href="{{ route('projects.cnc-data.download', [$project, $document]) }}" class="btn btn-outline-secondary btn-sm">
+                                                            <i class="bi bi-eye me-1"></i>{{ __('fraesdata.download') }}
+                                                        </a>
+                                                        @if(auth()->user()?->canDeleteModule('projects'))
+                                                            <form action="{{ route('admin.fraesdata.destroy', [$project, $document]) }}" method="POST" onsubmit="return confirm('{{ __('fraesdata.delete_confirm') }}')">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                                    <i class="bi bi-trash me-1"></i>{{ __('fraesdata.delete_document') }}
+                                                                </button>
+                                                            </form>
+                                                        @endif
+                                                    </span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
                                 </div>
                             </div>
                         </div>

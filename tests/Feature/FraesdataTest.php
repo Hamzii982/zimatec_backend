@@ -138,6 +138,89 @@ test('admin can upload a Bauteil PDF with an optional Position from the same pro
         ->and($document->position_id)->toBeNull();
 });
 
+test('admin project page lists CNC documents for Positions and Bauteile', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $project = Project::factory()->create();
+    $position = Position::create([
+        'project_id' => $project->id,
+        'name' => 'Drehteil',
+    ]);
+    $bauteil = Bauteil::create([
+        'project_id' => $project->id,
+        'name' => 'Gehäuse',
+    ]);
+    $positionDocument = Fraesdata::create([
+        'project_id' => $project->id,
+        'position_id' => $position->id,
+        'name' => 'Drehteil Bearbeitungsplan',
+        'document_path' => 'fraesdata/drehteil.pdf',
+    ]);
+    $bauteilDocument = Fraesdata::create([
+        'project_id' => $project->id,
+        'bauteil_id' => $bauteil->id,
+        'name' => 'Gehäuse Bearbeitungsplan',
+        'document_path' => 'fraesdata/gehaeuse.pdf',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.projects.show', $project))
+        ->assertOk()
+        ->assertSee($positionDocument->name)
+        ->assertSee($bauteilDocument->name)
+        ->assertSee(route('projects.cnc-data.download', [$project, $positionDocument]), false)
+        ->assertSee(route('projects.cnc-data.download', [$project, $bauteilDocument]), false)
+        ->assertSee(route('admin.fraesdata.destroy', [$project, $positionDocument]), false)
+        ->assertSee(route('admin.fraesdata.destroy', [$project, $bauteilDocument]), false);
+});
+
+test('admin can delete a CNC document and its stored file', function () {
+    Storage::fake('local');
+    $admin = User::factory()->create(['role' => 'admin']);
+    $project = Project::factory()->create();
+    $position = Position::create([
+        'project_id' => $project->id,
+        'name' => 'Drehteil',
+    ]);
+    $documentPath = 'fraesdata/drehteil.pdf';
+    Storage::disk('local')->put($documentPath, "%PDF-1.4\nCNC test");
+    $document = Fraesdata::create([
+        'project_id' => $project->id,
+        'position_id' => $position->id,
+        'name' => 'Drehteil Bearbeitungsplan',
+        'document_path' => $documentPath,
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.fraesdata.destroy', [$project, $document]))
+        ->assertRedirect(route('admin.projects.show', $project))
+        ->assertSessionHas('success', __('fraesdata.delete_success'));
+
+    expect(Fraesdata::find($document->id))->toBeNull();
+    Storage::disk('local')->assertMissing($documentPath);
+});
+
+test('admin cannot delete a CNC document through another project', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $project = Project::factory()->create();
+    $otherProject = Project::factory()->create();
+    $position = Position::create([
+        'project_id' => $otherProject->id,
+        'name' => 'Fremde Position',
+    ]);
+    $document = Fraesdata::create([
+        'project_id' => $otherProject->id,
+        'position_id' => $position->id,
+        'name' => 'Fremdes Dokument',
+        'document_path' => 'fraesdata/fremd.pdf',
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.fraesdata.destroy', [$project, $document]))
+        ->assertNotFound();
+
+    expect(Fraesdata::find($document->id))->not->toBeNull();
+});
+
 test('admin can upload JPG and XML design files', function () {
     Storage::fake('local');
     $admin = User::factory()->create(['role' => 'admin']);
@@ -224,6 +307,24 @@ test('admin material search matches names descriptions and article numbers', fun
         ->assertJsonFragment(['id' => $codeMatch->id, 'name' => 'Stahlplatte', 'code' => 'ART-9001']);
 });
 
+test('admin material search resolves previously generated material QR URLs', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $material = Material::create([
+        'name' => 'Spannzange',
+        'code' => 'ART-007',
+        'is_werkzeug' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->getJson(route('admin.fraesdata.materials.search', [
+            'q' => route('materials.scan', ['material' => $material->id]),
+        ]))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $material->id)
+        ->assertJsonPath('data.0.code', 'ART-007')
+        ->assertJsonCount(1, 'data');
+});
+
 test('CNC upload and material search are limited to admins', function () {
     $project = Project::factory()->create();
     $user = User::factory()->create(['role' => 'user']);
@@ -256,7 +357,10 @@ test('admin upload form keeps the selected Position as the document target', fun
         ->assertSee('name="position_id" value="'.$position->id.'"', false)
         ->assertSee($project->project_name)
         ->assertSee('accept=".pdf,.jpg,.jpeg,.xml', false)
-        ->assertSee('id="material-search"', false);
+        ->assertSee('id="material-search"', false)
+        ->assertSee('id="material-qr-start"', false)
+        ->assertSee('id="material-qr-scanner"', false)
+        ->assertSee('id="material-qr-status"', false);
 });
 
 test('CNC upload rejects unsupported and oversized files', function () {

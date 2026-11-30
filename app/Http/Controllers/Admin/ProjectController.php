@@ -238,7 +238,9 @@ class ProjectController extends Controller
         $project->load([
             'status',
             'positions.latestFraesdata',
+            'positions.fraesdata',
             'bauteile.latestFraesdata',
+            'bauteile.fraesdata',
         ]);
 
         return view('admin.projects.show', compact('project'));
