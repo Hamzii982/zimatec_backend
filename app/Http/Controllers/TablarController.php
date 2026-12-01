@@ -48,7 +48,7 @@ class TablarController extends Controller
 
         $pattern = '%'.$query.'%';
 
-        $materials = Material::with(['lager:id,name,type', 'shelf:id,name'])
+        $materials = Material::with(['lager:id,name,type', 'shelf:id,name', 'materialType'])
             ->whereNotNull('lager_id')
             ->where(function ($query) use ($pattern) {
                 $query->where('name', 'like', $pattern)
@@ -73,7 +73,9 @@ class TablarController extends Controller
                 'available_total' => $material->available_total,
                 'shelf' => $material->tablar,
                 'threshold' => $material->threshold,
-                'type' => $material->type,
+                'type' => $material->materialType?->name,
+                'material_type_id' => $material->material_type_id,
+                'type_color' => $material->materialType?->color,
                 'unit' => $material->unit,
                 'image' => $material->image,
                 'order_status' => $material->order_status,
@@ -104,7 +106,7 @@ class TablarController extends Controller
     {
         $lager = Lager::findOrFail($lager_id);
 
-        $materials = Material::with('shelf')
+        $materials = Material::with(['shelf', 'materialType'])
             ->where('lager_id', $lager_id)
             ->orderByRaw('COALESCE((SELECT name FROM shelves WHERE shelves.id = materials.shelf_id), materials.tablar) ASC')
             ->orderBy('name')
@@ -132,7 +134,9 @@ class TablarController extends Controller
             'available_total' => $m->available_total,
             'shelf' => $m->tablar,
             'threshold' => $m->threshold,
-            'type' => $m->type,
+            'type' => $m->materialType?->name,
+            'material_type_id' => $m->material_type_id,
+            'type_color' => $m->materialType?->color,
             'unit' => $m->unit,
             'image' => $m->image,
             'order_status' => $m->order_status,

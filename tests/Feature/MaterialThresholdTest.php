@@ -24,7 +24,6 @@ beforeEach(function () {
         'quantity' => 10,
         'on_hold_quantity' => 0,
         'order_quantity' => 0,
-        'type' => 'standard',
         'unit' => 'Stück',
         'lager_id' => $this->lagerId,
         'is_active' => true,

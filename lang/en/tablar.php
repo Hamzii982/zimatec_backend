@@ -2,6 +2,36 @@
 
 return [
 
+    'material_type' => [
+        'title' => 'Manage material types',
+        'dashboard_link' => 'Warehouse material types',
+        'description_intro' => 'Manage material types and their identifying colors.',
+        'back_to_dashboard' => 'Back to warehouse dashboard',
+        'create_title' => 'Create material type',
+        'list_title' => 'Existing material types',
+        'name' => 'Type name',
+        'description' => 'Description',
+        'color' => 'Color',
+        'color_help' => 'Choose an identifying color for this type.',
+        'create' => 'Create material type',
+        'empty' => 'No material types have been created yet.',
+        'unassigned' => 'Unknown',
+        'duplicate_name' => 'A material type with this name already exists.',
+        'created' => 'Material type created successfully.',
+        'edit_title' => 'Edit material type',
+        'edit' => 'Edit',
+        'update' => 'Save changes',
+        'updated' => 'Material type updated successfully.',
+        'cancel' => 'Cancel',
+        'delete' => 'Delete',
+        'deleted' => 'Material type deleted successfully. Assigned materials are now unassigned.',
+        'confirm_delete' => 'Delete this material type? Assigned materials will be kept and unassigned.',
+        'actions' => 'Actions',
+        'all_types' => 'All types',
+        'no_type' => 'No type',
+        'quick_add' => 'Add new',
+    ],
+
     'filter' => [
         'low_stock' => 'Low stock',
         'empty' => 'Empty materials',

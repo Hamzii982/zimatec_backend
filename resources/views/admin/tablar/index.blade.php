@@ -85,17 +85,17 @@
                                 >
                             </div>
 
-                            <!-- Type Filter -->
+                            <!-- Material Type Filter -->
                             <div class="col-md-2">
                                 <label class="zt-form-label">Typ</label>
-                                <input
-                                    type="text"
-                                    name="type"
-                                    id="filterType"
-                                    class="form-control zt-select"
-                                    placeholder="z.B. Schrauben"
-                                    value="{{ request('type') }}"
-                                >
+                                <select name="material_type_id" id="filterMaterialType" class="form-select zt-select">
+                                    <option value="">{{ __('tablar.material_type.all_types') }}</option>
+                                    @foreach($materialTypes as $materialType)
+                                        <option value="{{ $materialType->id }}" @selected((string) request('material_type_id') === (string) $materialType->id)>
+                                            {{ $materialType->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
                             </div>
 
                             <!-- Quantity Range -->
@@ -137,7 +137,7 @@
                         </div>
 
                         <!-- Active filters + reset -->
-                        @if(request()->hasAny(['name', 'code', 'type', 'shelf', 'max_qty', 'low_stock', 'empty', 'status']))
+                        @if(request()->hasAny(['name', 'code', 'type', 'material_type_id', 'shelf', 'max_qty', 'low_stock', 'empty', 'status']))
                         <div class="mt-2">
                             <a href="{{ route('admin.tablar.index', $lager->id) }}" class="zt-btn zt-btn--ghost">
                                 <i class="bi bi-x-circle"></i> {{ __('tablar.filter.reset') }}
@@ -181,7 +181,7 @@
                                 data-shelf-id="{{ $material->shelf_id ?? '' }}"
                                 data-tablar="{{ $material->tablar ?? '' }}"
                                 data-threshold="{{ $material->threshold ?? '' }}"
-                                data-type="{{ $material->type ?? '' }}"
+                                data-material-type-id="{{ $material->material_type_id ?? '' }}"
                                 data-unit="{{ $material->unit ?? '' }}"
                                 data-lager-id="{{ $material->lager_id ?? '' }}"
                                 data-order-status="{{ $material->order_status ?? '' }}"
@@ -237,7 +237,15 @@
                                         @endif
                                     </td>
                                     <td class="text-muted small" style="max-width: 220px;">{{ $material->tablar }}</td>
-                                    <td class="text-muted smal">{{ $material->type ?: '—' }}</td>
+                                    <td class="text-muted small">
+                                        @if($material->materialType)
+                                            <span class="badge rounded-pill" style="background-color: {{ $material->materialType->color }}; color: #fff;">
+                                                {{ $material->materialType->name }}
+                                            </span>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                     <td>
                                         @if($material->order_status)
                                             <span class="zt-badge zt-badge--info" data-bs-toggle="tooltip" title="{{ $material->status_label }}">{{ $material->status_label }}</span>
@@ -431,12 +439,24 @@
                             <small class="text-muted">0 (Standard) = keine Niedrigbestands-Warnung</small>
                         </div>
 
-                        <!-- TYPE -->
+                        <!-- MATERIAL TYPE -->
                         <div class="mb-3">
                             <label class="zt-form-label">
                                 Typ <span class="text-muted">(optional)</span>
                             </label>
-                            <input type="text" id="type" class="form-control zt-select" placeholder="z.B. Schrauben, Kunststoff">
+                            <div class="d-flex gap-2 align-items-center">
+                                <select id="materialTypeId" class="form-select zt-select flex-grow-1">
+                                    <option value="">{{ __('tablar.material_type.no_type') }}</option>
+                                    @foreach($materialTypes as $materialType)
+                                        <option value="{{ $materialType->id }}">{{ $materialType->name }}</option>
+                                    @endforeach
+                                </select>
+                                <a
+                                    href="{{ route('admin.lager.types.index') }}"
+                                    class="zt-btn zt-btn--ghost"
+                                    title="{{ __('tablar.material_type.quick_add') }}"
+                                >{{ __('tablar.material_type.quick_add') }}</a>
+                            </div>
                         </div>
 
                         <!-- LAGER -->

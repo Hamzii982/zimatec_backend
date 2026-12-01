@@ -1,0 +1,101 @@
+# Plan-to-Tasks Traceability Checkpoint
+metadata:
+  generated: "2026-12-01"
+  source_plan: ".claude/plans/08-material-type-module/plan.md"
+  target_tasks: ".claude/plans/08-material-type-module/plan.md#implementation-tasks"
+
+summary:
+  total_plan_items: 7
+  covered_plan_items: 7
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 8
+  orphan_tasks: 0
+
+phases:
+  - phase_id: "Phase-1"
+    phase_name: "Foundational persistence"
+    items:
+      - item_id: "1.1"
+        description: "Add focused behavior tests"
+        tasks: ["T001"]
+        notes: ""
+      - item_id: "1.2"
+        description: "Create material type schema and Eloquent relationship"
+        tasks: ["T002"]
+        notes: ""
+  - phase_id: "Phase-2"
+    phase_name: "Admin type management"
+    items:
+      - item_id: "2.1"
+        description: "Add protected material type CRUD routes and controller"
+        tasks: ["T003"]
+        notes: ""
+      - item_id: "2.2"
+        description: "Build the admin type list/create/edit screen"
+        tasks: ["T004"]
+        notes: ""
+  - phase_id: "Phase-3"
+    phase_name: "Relational material type integration"
+    items:
+      - item_id: "3.1"
+        description: "Update admin material CRUD, filters, and displays"
+        tasks: ["T005"]
+        notes: ""
+      - item_id: "3.2"
+        description: "Update QR and search integrations"
+        tasks: ["T006"]
+        notes: ""
+  - phase_id: "Phase-4"
+    phase_name: "Verification and polish"
+    items:
+      - item_id: "4.1"
+        description: "Verify feature behavior and regressions"
+        tasks: ["T007"]
+        notes: ""
+      - item_id: "4.2"
+        description: "Route/module/Pint checks and UI verification"
+        tasks: ["T008"]
+        notes: ""
+
+missing_plan_items: []
+orphan_tasks: []
+
+upstream_trace:
+  - plan_item: "1.1"
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-007", "REQ-008", "REQ-009", "REQ-011", "REQ-012"]
+    tasks: ["T001"]
+    full_trace: "REQ-001,REQ-002,REQ-003,REQ-004,REQ-005,REQ-007,REQ-008,REQ-009,REQ-011,REQ-012 → Phase-1.1 → T001"
+  - plan_item: "1.2"
+    source_requirements: ["REQ-002", "REQ-003", "REQ-007"]
+    tasks: ["T002"]
+    full_trace: "REQ-002,REQ-003,REQ-007 → Phase-1.2 → T002"
+  - plan_item: "2.1"
+    source_requirements: ["REQ-001", "REQ-004", "REQ-005", "REQ-012"]
+    tasks: ["T003"]
+    full_trace: "REQ-001,REQ-004,REQ-005,REQ-012 → Phase-2.1 → T003"
+  - plan_item: "2.2"
+    source_requirements: ["REQ-004", "REQ-005", "REQ-010", "REQ-012"]
+    tasks: ["T004"]
+    full_trace: "REQ-004,REQ-005,REQ-010,REQ-012 → Phase-2.2 → T004"
+  - plan_item: "3.1"
+    source_requirements: ["REQ-006", "REQ-007", "REQ-010", "REQ-013"]
+    tasks: ["T005"]
+    full_trace: "REQ-006,REQ-007,REQ-010,REQ-013 → Phase-3.1 → T005"
+  - plan_item: "3.2"
+    source_requirements: ["REQ-008", "REQ-009", "REQ-013"]
+    tasks: ["T006"]
+    full_trace: "REQ-008,REQ-009,REQ-013 → Phase-3.2 → T006"
+  - plan_item: "4.1"
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-011", "REQ-012", "REQ-013"]
+    tasks: ["T007"]
+    full_trace: "REQ-001,REQ-002,REQ-003,REQ-004,REQ-005,REQ-006,REQ-007,REQ-008,REQ-009,REQ-011,REQ-012,REQ-013 → Phase-4.1 → T007"
+  - plan_item: "4.2"
+    source_requirements: ["REQ-001", "REQ-006", "REQ-010", "REQ-011"]
+    tasks: ["T008"]
+    full_trace: "REQ-001,REQ-006,REQ-010,REQ-011 → Phase-4.2 → T008"
+
+validation:
+  passed: true
+  errors: []
+  warnings: []

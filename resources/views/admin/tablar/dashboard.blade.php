@@ -6,7 +6,8 @@
         <div class="col-12">
             <div class="d-flex align-items-center justify-content-between">
                 <h2 class="h4 m-0">Lager Dashboard</h2>
-                <div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('admin.lager.types.index') }}" class="btn btn-primary btn-sm">{{ __('tablar.material_type.dashboard_link') }}</a>
                     <a href="{{ route('admin.lager.index') }}" class="btn btn-outline-secondary btn-sm me-2">Lagerverwaltung</a>
                     {{-- <a href="#" class="btn btn-primary btn-sm">Export CSV</a> --}}
                 </div>
@@ -164,10 +165,10 @@
                     <canvas id="stockTypeChart" width="250" height="250"></canvas>
                 </div>
                 <div class="card-footer bg-white border-top">
-                    @foreach($stockByType as $type => $val)
+                    @foreach($stockTypeBreakdown as $typeBreakdown)
                         <div class="d-flex justify-content-between small mb-1">
-                            <div>{{ $type }}</div>
-                            <div class="fw-semibold">{{ number_format($val) }}</div>
+                            <div>{{ $typeBreakdown['name'] }}</div>
+                            <div class="fw-semibold">{{ number_format($typeBreakdown['total']) }}</div>
                         </div>
                     @endforeach
                 </div>
@@ -210,8 +211,9 @@
                     });
                 }
 
-                const stockData = @json(array_values($stockByType ?? []));
-                const stockLabels = @json(array_keys($stockByType ?? []));
+                const stockData = @json(array_column($stockTypeBreakdown ?? [], 'total'));
+                const stockLabels = @json(array_column($stockTypeBreakdown ?? [], 'name'));
+                const stockColors = @json(array_column($stockTypeBreakdown ?? [], 'color'));
                 const stockEl = document.getElementById('stockTypeChart');
                 if (stockEl && stockEl.getContext) {
                     const ctx2 = stockEl.getContext('2d');
@@ -221,7 +223,7 @@
                             labels: stockLabels,
                             datasets: [{
                                 data: stockData,
-                                backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b'],
+                                backgroundColor: stockColors,
                             }]
                         },
                         options: { plugins: { legend: { position: 'bottom' } } }

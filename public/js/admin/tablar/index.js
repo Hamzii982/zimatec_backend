@@ -133,7 +133,7 @@ function openEditModal(button) {
     document.getElementById('shelfId').value           = row.getAttribute('data-shelf-id') ?? '';
     document.getElementById('tablar').value            = row.getAttribute('data-tablar') ?? '';
     document.getElementById('threshold').value         = row.getAttribute('data-threshold') ?? '';
-    document.getElementById('type').value              = row.getAttribute('data-type') ?? '';
+    document.getElementById('materialTypeId').value    = row.getAttribute('data-material-type-id') ?? '';
     document.getElementById('unit').value              = row.getAttribute('data-unit') ?? '';
     document.getElementById('orderStatus').value        = row.getAttribute('data-order-status') ?? '';
     document.getElementById('isWerkzeug').checked       = row.getAttribute('data-is-werkzeug') === '1';
@@ -201,7 +201,7 @@ async function saveMaterial() {
     formData.append('shelf_id', shelfSelect?.value || '');
     formData.append('tablar', shelfValue);
     formData.append('threshold', document.getElementById('threshold').value || '');
-    formData.append('type', document.getElementById('type').value || '');
+    formData.append('material_type_id', document.getElementById('materialTypeId').value || '');
     formData.append('unit', document.getElementById('unit').value || 'stück');
     formData.append('order_status', document.getElementById('orderStatus').value || '');
     formData.append('is_werkzeug', document.getElementById('isWerkzeug').checked ? '1' : '0');

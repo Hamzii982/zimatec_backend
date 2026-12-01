@@ -2,6 +2,36 @@
 
 return [
 
+    'material_type' => [
+        'title' => 'Materialientypen verwalten',
+        'dashboard_link' => 'Lagerverwaltung Materialientypen',
+        'description_intro' => 'Materialtypen und ihre Kennfarben verwalten.',
+        'back_to_dashboard' => 'Zurück zum Lager-Dashboard',
+        'create_title' => 'Neuen Materialientyp erstellen',
+        'list_title' => 'Vorhandene Materialientypen',
+        'name' => 'Typname',
+        'description' => 'Beschreibung',
+        'color' => 'Farbe',
+        'color_help' => 'Wählen Sie eine Kennfarbe für diesen Typ.',
+        'create' => 'Materialientyp erstellen',
+        'empty' => 'Es wurden noch keine Materialientypen angelegt.',
+        'unassigned' => 'Unbekannt',
+        'duplicate_name' => 'Ein Materialientyp mit diesem Namen existiert bereits.',
+        'created' => 'Materialientyp erfolgreich erstellt.',
+        'edit_title' => 'Materialientyp bearbeiten',
+        'edit' => 'Bearbeiten',
+        'update' => 'Änderungen speichern',
+        'updated' => 'Materialientyp erfolgreich aktualisiert.',
+        'cancel' => 'Abbrechen',
+        'delete' => 'Löschen',
+        'deleted' => 'Materialientyp erfolgreich gelöscht. Zugeordnete Materialien sind jetzt keinem Typ zugeordnet.',
+        'confirm_delete' => 'Diesen Materialientyp löschen? Zugeordnete Materialien bleiben erhalten und werden keinem Typ zugeordnet.',
+        'actions' => 'Aktionen',
+        'all_types' => 'Alle Typen',
+        'no_type' => 'Kein Typ',
+        'quick_add' => 'Neu hinzufügen',
+    ],
+
     'filter' => [
         'low_stock' => 'Niedrigerbestand',
         'empty' => 'Leere Materialien',

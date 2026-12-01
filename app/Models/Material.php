@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Material extends Model
@@ -17,7 +18,7 @@ class Material extends Model
         'order_quantity',
         'tablar',
         'threshold',
-        'type',
+        'material_type_id',
         'unit',
         'image',
         'order_status',
@@ -78,6 +79,11 @@ class Material extends Model
     public function lager()
     {
         return $this->belongsTo(Lager::class);
+    }
+
+    public function materialType(): BelongsTo
+    {
+        return $this->belongsTo(MaterialType::class);
     }
 
     public function consumptionRecords()

@@ -2,6 +2,7 @@
 
 use App\Models\Lager;
 use App\Models\Material;
+use App\Models\MaterialType;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -195,16 +196,24 @@ test('index name filter searches partial matches in names and descriptions', fun
 test('index type filter supports partial matching', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $this->actingAs($admin);
+    $steelType = MaterialType::create([
+        'name' => 'Edelstahlschrauben',
+        'color' => '#123456',
+    ]);
+    $plasticType = MaterialType::create([
+        'name' => 'Kunststoff',
+        'color' => '#234567',
+    ]);
 
     $match = Material::create([
         'name' => 'Schraube',
-        'type' => 'Edelstahlschrauben',
+        'material_type_id' => $steelType->id,
         'quantity' => 1,
         'lager_id' => 2,
     ]);
     $nonMatch = Material::create([
         'name' => 'Rohr',
-        'type' => 'Kunststoff',
+        'material_type_id' => $plasticType->id,
         'quantity' => 1,
         'lager_id' => 2,
     ]);

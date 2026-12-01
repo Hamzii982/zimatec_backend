@@ -1,0 +1,200 @@
+batch_id: "B01"
+completed_tasks: ["T001", "T002", "T003", "T004", "T005", "T006", "T007", "T008"]
+blocked_tasks: []
+files_changed:
+  T001:
+    - file: "tests/Feature/MaterialTypeModuleTest.php"
+      change_type: "created"
+      description: "Feature coverage for material type lifecycle, links, access, relation behavior, and search compatibility"
+    - file: "tests/Feature/MaterialQrCodeExportTest.php"
+      change_type: "modified"
+      description: "Use managed material types in QR tests"
+    - file: "tests/Feature/TablarFilterTest.php"
+      change_type: "modified"
+      description: "Filter materials by related type"
+    - file: "tests/Feature/MaterialThresholdTest.php"
+      change_type: "modified"
+      description: "Remove obsolete free-text material type fixture"
+  T002:
+    - file: "app/Models/MaterialType.php"
+      change_type: "created"
+      description: "Add material type model and materials relation"
+    - file: "app/Models/Material.php"
+      change_type: "modified"
+      description: "Replace legacy type attribute with material_type_id relation"
+    - file: "database/migrations/2026_12_01_110510_normalize_material_types.php"
+      change_type: "created"
+      description: "Backfill normalized types, add nullable FK, remove old column, and restore on rollback"
+  T003:
+    - file: "app/Http/Requests/SaveMaterialTypeRequest.php"
+      change_type: "created"
+      description: "Validate create/update fields and normalized name uniqueness"
+    - file: "app/Http/Controllers/Admin/MaterialTypeController.php"
+      change_type: "created"
+      description: "Implement list/edit/create/update/delete; detach materials transactionally on delete"
+    - file: "routes/web.php"
+      change_type: "modified"
+      description: "Register five tablar-gated material type routes"
+  T004:
+    - file: "resources/views/admin/lager/types/index.blade.php"
+      change_type: "created"
+      description: "Render list left and create/edit form right with edit/delete actions"
+    - file: "resources/views/admin/tablar/dashboard.blade.php"
+      change_type: "modified"
+      description: "Add Material Types navigation and colored stock chart"
+    - file: "lang/de/tablar.php"
+      change_type: "modified"
+      description: "Add German material type management and action strings"
+    - file: "lang/en/tablar.php"
+      change_type: "modified"
+      description: "Add English material type management and action strings"
+  T005:
+    - file: "app/Http/Controllers/Admin/TablarController.php"
+      change_type: "modified"
+      description: "Use material type relations for CRUD, filters, and chart aggregates"
+    - file: "resources/views/admin/tablar/index.blade.php"
+      change_type: "modified"
+      description: "Add type selector, quick-add link, and colored type display"
+    - file: "resources/views/admin/tablar/show.blade.php"
+      change_type: "modified"
+      description: "Display related material type"
+    - file: "public/js/admin/tablar/index.js"
+      change_type: "modified"
+      description: "Submit and restore material_type_id"
+  T006:
+    - file: "app/Http/Controllers/TablarController.php"
+      change_type: "modified"
+      description: "Preserve public material search type name and expose related ID/color"
+    - file: "resources/views/admin/tablar/qr-codes/index.blade.php"
+      change_type: "modified"
+      description: "Render related type name and configured color"
+    - file: "app/Services/AI/Tools/MaterialSearchTool.php"
+      change_type: "modified"
+      description: "Search and return related material type"
+  T007: []
+  T008: []
+upstream_artifacts_consumed:
+  T001:
+    - artifact: ".claude/specs/08-material-type-module.md"
+      used_for: "Lifecycle, access, data-integrity, and compatibility requirements"
+    - artifact: ".claude/plans/08-material-type-module/plan.md"
+      used_for: "Test journeys and task traceability"
+  T003:
+    - artifact: ".claude/specs/08-material-type-module.md"
+      used_for: "Route access and CRUD behavior"
+    - artifact: ".claude/plans/08-material-type-module/plan.md"
+      used_for: "Controller/request and task design"
+  T004:
+    - artifact: ".claude/specs/08-material-type-module.md"
+      used_for: "Left-list/right-form layout, localization, and color palette"
+  T005:
+    - artifact: ".claude/specs/08-material-type-module.md"
+      used_for: "Material CRUD, filter, dashboard, and quick-add requirements"
+  T006:
+    - artifact: ".claude/specs/08-material-type-module.md"
+      used_for: "Public/AI compatibility and QR requirements"
+evidence_mapping:
+  T001:
+    - upstream: ".claude/specs/08-material-type-module.md#REQ-012"
+      output: "tests/Feature/MaterialTypeModuleTest.php"
+      evidence: "Edit form order, update, delete detachment, and type selector link assertions pass"
+  T003:
+    - upstream: ".claude/specs/08-material-type-module.md#Routes"
+      output: "routes/web.php"
+      evidence: "Route list confirms five admin-gated routes with tablar read/write middleware"
+  T004:
+    - upstream: ".claude/specs/08-material-type-module.md#Views"
+      output: "resources/views/admin/lager/types/index.blade.php"
+      evidence: "Feature tests render list before the edit/create form and preserve selected values"
+  T005:
+    - upstream: ".claude/specs/08-material-type-module.md#REQ-007"
+      output: "resources/views/admin/tablar/index.blade.php"
+      evidence: "Feature tests cover assignment, filtering, and quick-add navigation"
+  T006:
+    - upstream: ".claude/specs/08-material-type-module.md#REQ-009"
+      output: "app/Http/Controllers/TablarController.php"
+      evidence: "Public search test asserts type name, material_type_id, and type_color"
+traceability:
+  - requirement: "REQ-001"
+    plan_item: "2.1, 4.1"
+    task: "T003, T008"
+    files: ["routes/web.php", "tests/Feature/MaterialTypeModuleTest.php"]
+    status: "completed"
+  - requirement: "REQ-002"
+    plan_item: "1.1, 1.2, 4.1"
+    task: "T001, T002, T007"
+    files: ["database/migrations/2026_12_01_110510_normalize_material_types.php", "tests/Feature/MaterialTypeModuleTest.php"]
+    status: "completed"
+  - requirement: "REQ-003"
+    plan_item: "1.2, 4.1"
+    task: "T002, T007"
+    files: ["database/migrations/2026_12_01_110510_normalize_material_types.php", "tests/Feature/MaterialTypeModuleTest.php"]
+    status: "completed"
+  - requirement: "REQ-004"
+    plan_item: "1.1, 2.1, 2.2"
+    task: "T001, T003, T004"
+    files: ["app/Http/Controllers/Admin/MaterialTypeController.php", "resources/views/admin/lager/types/index.blade.php"]
+    status: "completed"
+  - requirement: "REQ-005"
+    plan_item: "1.1, 2.1"
+    task: "T001, T003"
+    files: ["app/Http/Requests/SaveMaterialTypeRequest.php", "tests/Feature/MaterialTypeModuleTest.php"]
+    status: "completed"
+  - requirement: "REQ-006"
+    plan_item: "2.2, 3.1"
+    task: "T004, T005"
+    files: ["resources/views/admin/tablar/dashboard.blade.php", "app/Http/Controllers/Admin/TablarController.php"]
+    status: "completed"
+  - requirement: "REQ-007"
+    plan_item: "1.2, 3.1"
+    task: "T002, T005"
+    files: ["app/Models/Material.php", "app/Http/Controllers/Admin/TablarController.php"]
+    status: "completed"
+  - requirement: "REQ-008"
+    plan_item: "3.2"
+    task: "T006"
+    files: ["resources/views/admin/tablar/qr-codes/index.blade.php", "app/Http/Controllers/Admin/TablarController.php"]
+    status: "completed"
+  - requirement: "REQ-009"
+    plan_item: "3.2"
+    task: "T006"
+    files: ["app/Http/Controllers/TablarController.php", "app/Services/AI/Tools/MaterialSearchTool.php"]
+    status: "completed"
+  - requirement: "REQ-010"
+    plan_item: "2.2, 3.1"
+    task: "T004, T005"
+    files: ["lang/de/tablar.php", "lang/en/tablar.php", "resources/views/admin/lager/types/index.blade.php"]
+    status: "completed"
+  - requirement: "REQ-011"
+    plan_item: "1.1, 4.1"
+    task: "T001, T007, T008"
+    files: ["tests/Feature/MaterialTypeModuleTest.php"]
+    status: "completed"
+  - requirement: "REQ-012"
+    plan_item: "1.1, 2.1, 2.2, 4.1"
+    task: "T001, T003, T004, T007"
+    files: ["app/Http/Controllers/Admin/MaterialTypeController.php", "app/Http/Requests/SaveMaterialTypeRequest.php", "resources/views/admin/lager/types/index.blade.php"]
+    status: "completed"
+  - requirement: "REQ-013"
+    plan_item: "3.1, 3.2, 4.1"
+    task: "T001, T005, T006, T007"
+    files: ["resources/views/admin/tablar/index.blade.php", "app/Http/Controllers/TablarController.php", "tests/Feature/MaterialTypeModuleTest.php"]
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings:
+  - "Full suite previously reported 105 passed and 2 baseline failures (MachineLogs weekly records and TablarSheetCut sibling_group_id); focused material/Lager suite passed."
+  - "Browser automation was not run; the server-rendered management pages and public search payloads were verified with Laravel feature tests."
+test_results:
+  T007:
+    command: "php artisan test tests/Feature/MaterialTypeModuleTest.php tests/Feature/MaterialQrCodeExportTest.php tests/Feature/TablarFilterTest.php tests/Feature/MaterialThresholdTest.php"
+    passed: 36
+    failed: 0
+    skipped: 0
+    failures: []
+  T008:
+    command: "php artisan route:list --path=admin/lager/types -v; php vendor/bin/pint --test <changed PHP files>; git diff --check"
+    passed: 3
+    failed: 0
+    skipped: 0
+    failures: []

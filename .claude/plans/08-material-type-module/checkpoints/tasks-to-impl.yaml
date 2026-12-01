@@ -1,0 +1,256 @@
+metadata:
+  generated: "2026-12-01"
+  source_tasks: ".claude/plans/08-material-type-module/plan.md#implementation-tasks"
+  last_updated: "2026-12-01"
+
+summary:
+  total_tasks: 8
+  completed_tasks: 8
+  in_progress_tasks: 0
+  pending_tasks: 0
+  completion_percentage: 100.0
+
+tasks:
+  - task_id: "T001"
+    description: "Add focused material type feature tests"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "tests/Feature/MaterialTypeModuleTest.php"
+          changes:
+            - change_type: "added"
+              description: "Cover list/create/edit/delete, duplicate validation, permissions, relation detachment, material workflows, JSON payloads, and migration rollback"
+    verification:
+      build_passed: true
+      test_results:
+        command: "php artisan test tests/Feature/MaterialTypeModuleTest.php tests/Feature/MaterialQrCodeExportTest.php tests/Feature/TablarFilterTest.php tests/Feature/MaterialThresholdTest.php"
+        passed: 36
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "All focused material/Lager feature tests passed."
+    upstream_trace:
+      plan_item: "1.1"
+      requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-007", "REQ-008", "REQ-009", "REQ-011", "REQ-012"]
+      full_trace: "Requirements → Plan 1.1 → T001 → MaterialTypeModuleTest.php"
+  - task_id: "T002"
+    description: "Add material type model, relation, and migration"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "app/Models/MaterialType.php"
+          changes:
+            - change_type: "added"
+              description: "Define fillable material type fields and materials relationship"
+        - file: "app/Models/Material.php"
+          changes:
+            - change_type: "modified"
+              description: "Replace legacy type fillable with material_type_id and belongsTo relation"
+        - file: "database/migrations/2026_12_01_110510_normalize_material_types.php"
+          changes:
+            - change_type: "added"
+              description: "Backfill normalized legacy values, add nullable FK, drop legacy column, and restore it on rollback"
+    verification:
+      build_passed: true
+      test_results:
+        command: "MaterialTypeModuleTest migration/backfill/rollback test"
+        passed: 1
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Legacy case/whitespace variants merge; rollback restores the original type name."
+    upstream_trace:
+      plan_item: "1.2"
+      requirements: ["REQ-002", "REQ-003", "REQ-007"]
+      full_trace: "REQ-002/003/007 → Plan 1.2 → T002 → model and migration"
+  - task_id: "T003"
+    description: "Implement protected material type CRUD"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "app/Http/Requests/SaveMaterialTypeRequest.php"
+          changes:
+            - change_type: "added"
+              description: "Validate normalized unique names, description, and hex color while allowing the current name on update"
+        - file: "app/Http/Controllers/Admin/MaterialTypeController.php"
+          changes:
+            - change_type: "added"
+              description: "List, edit, create, update, and transactionally delete types while detaching assigned materials"
+        - file: "routes/web.php"
+          changes:
+            - change_type: "modified"
+              description: "Register admin read/write-gated list, edit, create, update, and delete routes under tablar"
+    verification:
+      build_passed: true
+      test_results:
+        command: "php artisan route:list --path=admin/lager/types -v"
+        passed: 5
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "All five routes show auth, role:admin, and the expected tablar read/write gates."
+    upstream_trace:
+      plan_item: "2.1"
+      requirements: ["REQ-001", "REQ-004", "REQ-005", "REQ-012"]
+      full_trace: "REQ-001/004/005/012 → Plan 2.1 → T003 → routes, controller, request"
+  - task_id: "T004"
+    description: "Build material type management UI"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "resources/views/admin/lager/types/index.blade.php"
+          changes:
+            - change_type: "added"
+              description: "Place type list left and create/edit form right; provide edit and confirmed delete actions"
+        - file: "resources/views/admin/tablar/dashboard.blade.php"
+          changes:
+            - change_type: "modified"
+              description: "Add warehouse material types navigation button"
+        - file: "lang/de/tablar.php"
+          changes:
+            - change_type: "modified"
+              description: "Add German material type management and action strings"
+        - file: "lang/en/tablar.php"
+          changes:
+            - change_type: "modified"
+              description: "Add English material type management and action strings"
+    verification:
+      build_passed: true
+      test_results:
+        command: "MaterialTypeModuleTest UI rendering assertions"
+        passed: 2
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "View tests verify list-before-edit-panel ordering and dashboard link rendering."
+    upstream_trace:
+      plan_item: "2.2"
+      requirements: ["REQ-004", "REQ-005", "REQ-006", "REQ-010", "REQ-012"]
+      full_trace: "REQ-004/005/006/010/012 → Plan 2.2 → T004 → Blade and translations"
+  - task_id: "T005"
+    description: "Integrate relational types into admin material workflows"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "app/Http/Controllers/Admin/TablarController.php"
+          changes:
+            - change_type: "modified"
+              description: "Add relation-based material assignment/filtering, type options, and stock-by-type aggregates"
+        - file: "resources/views/admin/tablar/index.blade.php"
+          changes:
+            - change_type: "modified"
+              description: "Use type selectors and colored labels, with a quick-add link to type management"
+        - file: "resources/views/admin/tablar/show.blade.php"
+          changes:
+            - change_type: "modified"
+              description: "Render related type name and color"
+        - file: "public/js/admin/tablar/index.js"
+          changes:
+            - change_type: "modified"
+              description: "Submit and restore material_type_id for create/edit"
+        - file: "resources/views/admin/tablar/dashboard.blade.php"
+          changes:
+            - change_type: "modified"
+              description: "Render typed stock chart labels/colors and navigation link"
+    verification:
+      build_passed: true
+      test_results:
+        command: "Focused material/Lager Pest suite"
+        passed: 36
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "CRUD assignment/edit, filtering, dashboard, and quick-add link assertions pass."
+    upstream_trace:
+      plan_item: "3.1"
+      requirements: ["REQ-006", "REQ-007", "REQ-010", "REQ-012", "REQ-013"]
+      full_trace: "REQ-006/007/010/012/013 → Plan 3.1 → T005 → admin material workflows"
+  - task_id: "T006"
+    description: "Update QR and material search integrations"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "app/Http/Controllers/TablarController.php"
+          changes:
+            - change_type: "modified"
+              description: "Return related type name, ID, and color in public material payloads"
+        - file: "resources/views/admin/tablar/qr-codes/index.blade.php"
+          changes:
+            - change_type: "modified"
+              description: "Render material type name with configured color"
+        - file: "app/Services/AI/Tools/MaterialSearchTool.php"
+          changes:
+            - change_type: "modified"
+              description: "Filter by related type and return name, ID, and color"
+    verification:
+      build_passed: true
+      test_results:
+        command: "MaterialTypeModuleTest public/AI/QR tests"
+        passed: 2
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Public and AI search preserve the type name in the legacy type key."
+    upstream_trace:
+      plan_item: "3.2"
+      requirements: ["REQ-008", "REQ-009", "REQ-013"]
+      full_trace: "REQ-008/009/013 → Plan 3.2 → T006 → public search, AI search, QR selector"
+  - task_id: "T007"
+    description: "Run feature and regression tests"
+    status: "completed"
+    implementation:
+      files_changed: []
+    verification:
+      build_passed: true
+      test_results:
+        command: "php artisan test tests/Feature/MaterialTypeModuleTest.php tests/Feature/MaterialQrCodeExportTest.php tests/Feature/TablarFilterTest.php tests/Feature/MaterialThresholdTest.php"
+        passed: 36
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "The complete test suite had previously shown 105 passed and the same two known baseline failures; this focused regression command passed."
+    upstream_trace:
+      plan_item: "4.1"
+      requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-011", "REQ-012", "REQ-013"]
+      full_trace: "REQ-001–013 → Plan 4.1 → T007 → focused Pest suite"
+  - task_id: "T008"
+    description: "Verify routes, formatting, and preserved behavior"
+    status: "completed"
+    implementation:
+      files_changed: []
+    verification:
+      build_passed: true
+      test_results:
+        command: "php artisan route:list --path=admin/lager/types -v; php vendor/bin/pint --test <changed PHP files>; git diff --check"
+        passed: 3
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "All five routes have expected middleware; Pint passed on 13 PHP files; no legacy material->type references remain in views/controllers."
+    upstream_trace:
+      plan_item: "4.1"
+      requirements: ["REQ-001", "REQ-006", "REQ-010", "REQ-011", "REQ-012"]
+      full_trace: "REQ-001/006/010/011/012 → Plan 4.1 → T008 → route/style/reference checks"
+
+pending_tasks: []
+untracked_changes: []
+
+traceability_chain:
+  - chain_id: "TRACE-REQ-012"
+    requirement: "REQ-012"
+    plan_phase: "Phase-2"
+    plan_item: "2.1, 2.2"
+    tasks: ["T001", "T003", "T004"]
+    files:
+      - "app/Http/Controllers/Admin/MaterialTypeController.php"
+      - "app/Http/Requests/SaveMaterialTypeRequest.php"
+      - "resources/views/admin/lager/types/index.blade.php"
+      - "tests/Feature/MaterialTypeModuleTest.php"
+    status: "complete"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "The full suite has two previously documented baseline failures; the focused feature/regression suite is green."
+  blocking_issues: []

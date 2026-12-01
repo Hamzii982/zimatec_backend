@@ -1,5 +1,7 @@
 <?php
+
 // app/Services/AI/Tools/MaterialSearchTool.php
+
 namespace App\Services\AI\Tools;
 
 use App\Models\Material;
@@ -27,7 +29,10 @@ class MaterialSearchTool implements AiToolContract
                     'type' => 'string',
                     'description' => 'Free-text search term matched against material name or description.',
                 ],
-                'type' => ['type' => 'string'],
+                'type' => [
+                    'type' => 'string',
+                    'description' => 'Exact managed material type name.',
+                ],
                 'lager_name' => [
                     'type' => 'string',
                     'description' => 'Name of the storage location (Lager), e.g. "Halle A". Partial match allowed.',
@@ -63,26 +68,26 @@ class MaterialSearchTool implements AiToolContract
 
     public function handle(array $arguments, ?Authenticatable $user = null): array
     {
-        $query = Material::query();
+        $query = Material::with(['materialType', 'lager']);
 
-        if (!empty($arguments['keyword'])) {
+        if (! empty($arguments['keyword'])) {
             $kw = addcslashes($arguments['keyword'], '%_');
-            $query->where(function ($q) use ($arguments, $kw) {
+            $query->where(function ($q) use ($kw) {
                 $q->where('name', 'LIKE', '%'.$kw.'%')
-                  ->orWhere('description', 'LIKE', '%'.$kw.'%');
+                    ->orWhere('description', 'LIKE', '%'.$kw.'%');
             });
         }
-        if (!empty($arguments['type'])) {
-            $query->where('type', $arguments['type']);
+        if (! empty($arguments['type'])) {
+            $query->whereHas('materialType', fn ($q) => $q->where('name', $arguments['type']));
         }
         // Resolve lager NAME -> id server-side. LLM never sees/needs the id.
-        if (!empty($arguments['lager_name'])) {
+        if (! empty($arguments['lager_name'])) {
             $query->whereHas('lager', function ($q) use ($arguments) {
                 $q->where('name', 'LIKE', '%'.addcslashes($arguments['lager_name'], '%_').'%');
             });
         }
 
-        if (!empty($arguments['tablar'])) {
+        if (! empty($arguments['tablar'])) {
             $query->where(function ($q) use ($arguments) {
                 $q->whereHas('shelf', function ($sq) use ($arguments) {
                     $sq->where('name', 'LIKE', '%'.addcslashes($arguments['tablar'], '%_').'%');
@@ -96,10 +101,10 @@ class MaterialSearchTool implements AiToolContract
         if (isset($arguments['is_active'])) {
             $query->where('is_active', $arguments['is_active']);
         }
-        if (!empty($arguments['quantity_below_threshold'])) {
+        if (! empty($arguments['quantity_below_threshold'])) {
             $query->whereColumn('quantity', '<', 'threshold');
         }
-        if (!empty($arguments['sort_by'])) {
+        if (! empty($arguments['sort_by'])) {
             $query->orderBy($arguments['sort_by'], $arguments['sort_direction'] ?? 'asc');
         }
 
@@ -120,7 +125,9 @@ class MaterialSearchTool implements AiToolContract
                 'order_quantity' => $m->order_quantity,
                 'tablar' => $m->tablar,
                 'threshold' => $m->threshold,
-                'type' => $m->type,
+                'type' => $m->materialType?->name,
+                'material_type_id' => $m->material_type_id,
+                'type_color' => $m->materialType?->color,
                 'unit' => $m->unit,
                 'image' => $m->image,
                 'order_status' => $m->order_status,

@@ -164,8 +164,10 @@
                                         <span class="d-block small mt-2 text-break">{{ \Illuminate\Support\Str::limit($material->description, 110) }}</span>
                                     @endif
                                     <span class="qr-material-card__badges d-flex flex-wrap gap-1 mt-2">
-                                        @if($material->type)
-                                            <span class="badge text-bg-light">{{ $material->type }}</span>
+                                        @if($material->materialType)
+                                            <span class="badge" style="background-color: {{ $material->materialType->color }}; color: #fff;">
+                                                {{ $material->materialType->name }}
+                                            </span>
                                         @endif
                                         @if($material->lager)
                                             <span class="badge text-bg-secondary">{{ $material->lager->name }}</span>

@@ -2,6 +2,7 @@
 
 use App\Models\Lager;
 use App\Models\Material;
+use App\Models\MaterialType;
 use App\Models\Shelf;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,12 +30,20 @@ test('QR export selector searches materials across warehouses and applies all fi
         'lager_id' => $lager->id,
         'name' => 'Fach B2',
     ]);
+    $fraeserType = MaterialType::create([
+        'name' => 'Fräser',
+        'color' => '#123456',
+    ]);
+    $bohrerType = MaterialType::create([
+        'name' => 'Bohrer',
+        'color' => '#234567',
+    ]);
 
     $material = Material::create([
         'name' => 'Werkzeughalter',
         'description' => 'CNC Stahlaufnahme',
         'code' => 'ART-CNC-42',
-        'type' => 'Fräser',
+        'material_type_id' => $fraeserType->id,
         'lager_id' => $lager->id,
         'shelf_id' => $shelf->id,
     ]);
@@ -47,7 +56,7 @@ test('QR export selector searches materials across warehouses and applies all fi
         'name' => 'Bohrer',
         'description' => 'Metallbearbeitung',
         'code' => 'ART-BOHRER',
-        'type' => 'Bohrer',
+        'material_type_id' => $bohrerType->id,
         'lager_id' => 2,
     ]);
 

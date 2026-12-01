@@ -77,7 +77,13 @@
                             @endif
                             <li class="list-group-item bg-white">
                                 <small class="text-muted text-uppercase d-block">Typ</small>
-                                <span>{{ $material->type ?? '—' }}</span>
+                                @if($material->materialType)
+                                    <span class="badge rounded-pill" style="background-color: {{ $material->materialType->color }}; color: #fff;">
+                                        {{ $material->materialType->name }}
+                                    </span>
+                                @else
+                                    <span>—</span>
+                                @endif
                             </li>
                             <li class="list-group-item bg-white">
                                 <small class="text-muted text-uppercase d-block">Regal</small>

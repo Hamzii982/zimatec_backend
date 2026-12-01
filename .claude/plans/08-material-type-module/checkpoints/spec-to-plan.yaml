@@ -1,0 +1,138 @@
+# Spec-to-Plan Traceability Checkpoint
+metadata:
+  generated: "2026-12-01"
+  source_spec: ".claude/specs/08-material-type-module.md"
+  target_plan: ".claude/plans/08-material-type-module/plan.md"
+
+summary:
+  total_requirements: 13
+  covered_requirements: 13
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: "REQ-001"
+    req_description: "Guard new list/create routes by admin and tablar read/write gates"
+    priority: "P1"
+    source: "Definition of done #1"
+    plan_mapping:
+      phase: "Phase-2, Phase-4"
+      phase_name: "Admin type management; Verification and polish"
+      items: ["2.1", "4.1"]
+    notes: ""
+  - req_id: "REQ-002"
+    req_description: "Backfill normalized legacy values to material_types FK"
+    priority: "P1"
+    source: "Definition of done #2"
+    plan_mapping:
+      phase: "Phase-1, Phase-4"
+      phase_name: "Foundational persistence; Verification and polish"
+      items: ["1.1", "1.2", "4.1"]
+    notes: ""
+  - req_id: "REQ-003"
+    req_description: "Restore legacy text type values during migration rollback"
+    priority: "P1"
+    source: "Definition of done #3"
+    plan_mapping:
+      phase: "Phase-1, Phase-4"
+      phase_name: "Foundational persistence; Verification and polish"
+      items: ["1.2", "4.1"]
+    notes: ""
+  - req_id: "REQ-004"
+    req_description: "Admin can list types and create a type"
+    priority: "P1"
+    source: "Definition of done #4"
+    plan_mapping:
+      phase: "Phase-1, Phase-2"
+      phase_name: "Foundational persistence; Admin type management"
+      items: ["1.1", "2.1", "2.2"]
+    notes: ""
+  - req_id: "REQ-005"
+    req_description: "Reject duplicate normalized names and invalid colors"
+    priority: "P1"
+    source: "Definition of done #5"
+    plan_mapping:
+      phase: "Phase-1, Phase-2"
+      phase_name: "Foundational persistence; Admin type management"
+      items: ["1.1", "2.1"]
+    notes: ""
+  - req_id: "REQ-006"
+    req_description: "Dashboard button and stock chart show material types"
+    priority: "P1"
+    source: "Definition of done #6"
+    plan_mapping:
+      phase: "Phase-2, Phase-3"
+      phase_name: "Admin type management; Relational material type integration"
+      items: ["2.2", "3.1"]
+    notes: ""
+  - req_id: "REQ-007"
+    req_description: "Material CRUD, list/show, and filters use the type foreign key"
+    priority: "P1"
+    source: "Definition of done #7"
+    plan_mapping:
+      phase: "Phase-1, Phase-3"
+      phase_name: "Foundational persistence; Relational material type integration"
+      items: ["1.2", "3.1"]
+    notes: ""
+  - req_id: "REQ-008"
+    req_description: "QR selector type filter and card color use the relation"
+    priority: "P1"
+    source: "Definition of done #8"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "Relational material type integration"
+      items: ["3.2"]
+    notes: ""
+  - req_id: "REQ-009"
+    req_description: "Public and AI search preserve type-name response compatibility"
+    priority: "P1"
+    source: "Definition of done #9"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "Relational material type integration"
+      items: ["3.2"]
+    notes: ""
+  - req_id: "REQ-010"
+    req_description: "German/English localization and Bootstrap/ZT palette"
+    priority: "P1"
+    source: "Definition of done #10"
+    plan_mapping:
+      phase: "Phase-2, Phase-3"
+      phase_name: "Admin type management; Relational material type integration"
+      items: ["2.2", "3.1"]
+    notes: ""
+  - req_id: "REQ-011"
+    req_description: "Pest coverage and Pint validation"
+    priority: "P1"
+    source: "Definition of done #11"
+    plan_mapping:
+      phase: "Phase-1, Phase-4"
+      phase_name: "Foundational persistence; Verification and polish"
+      items: ["1.1", "4.1"]
+    notes: ""
+  - req_id: "REQ-012"
+    req_description: "Edit/delete types with right-side form and material FK detachment"
+    priority: "P1"
+    source: "Definition of done #12"
+    plan_mapping:
+      phase: "Phase-1, Phase-2, Phase-4"
+      phase_name: "Foundational persistence; Admin type management; Verification and polish"
+      items: ["1.1", "2.1", "2.2", "4.1"]
+    notes: ""
+  - req_id: "REQ-013"
+    req_description: "Add material type quick-add link and preserve public type payload compatibility"
+    priority: "P1"
+    source: "Definition of done #13"
+    plan_mapping:
+      phase: "Phase-1, Phase-3, Phase-4"
+      phase_name: "Foundational persistence; Relational material type integration; Verification and polish"
+      items: ["1.1", "3.1", "3.2", "4.1"]
+    notes: ""
+
+missing_requirements: []
+orphan_plan_items: []
+
+validation:
+  passed: true
+  errors: []
+  warnings: []

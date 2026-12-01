@@ -9,6 +9,7 @@ use App\Models\Lager;
 use App\Models\Material;
 use App\Models\MaterialConsumption;
 use App\Models\MaterialSheet;
+use App\Models\MaterialType;
 use App\Models\Shelf;
 use App\Models\Supplier;
 use Carbon\Carbon;
@@ -25,7 +26,7 @@ class TablarController extends Controller
         $filters = $request->validated();
         $selectedIds = array_map('intval', $filters['selected'] ?? []);
 
-        $query = Material::with(['lager:id,name', 'shelf:id,name']);
+        $query = Material::with(['lager:id,name', 'shelf:id,name', 'materialType']);
         $search = trim((string) ($filters['search'] ?? ''));
 
         if ($search !== '') {
@@ -53,7 +54,8 @@ class TablarController extends Controller
             $pattern = '%'.$this->escapeLikeWildcards($value).'%';
 
             if ($filter === 'type') {
-                $query->whereRaw("type LIKE ? ESCAPE '!'", [$pattern]);
+                $query->whereHas('materialType', fn ($typeQuery) => $typeQuery
+                    ->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
             } elseif ($filter === 'lager') {
                 $query->whereHas('lager', fn ($lagerQuery) => $lagerQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
             } else {
@@ -124,7 +126,7 @@ class TablarController extends Controller
     {
         $lager = Lager::findOrFail($lager_id);
 
-        $query = Material::with(['suppliers', 'shelf'])
+        $query = Material::with(['suppliers', 'shelf', 'materialType'])
             ->where('lager_id', $lager_id)
             ->orderBy('name');
 
@@ -138,9 +140,13 @@ class TablarController extends Controller
         if ($request->filled('code')) {
             $query->where('code', 'like', '%'.$request->code.'%');
         }
-        $type = trim((string) $request->input('type', ''));
-        if ($type !== '') {
-            $query->where('type', 'like', '%'.$type.'%');
+        if ($request->filled('material_type_id')) {
+            $query->where('material_type_id', $request->input('material_type_id'));
+        }
+        $legacyType = trim((string) $request->input('type', ''));
+        if ($legacyType !== '') {
+            $query->whereHas('materialType', fn ($typeQuery) => $typeQuery
+                ->where('name', 'like', '%'.$legacyType.'%'));
         }
         if ($request->filled('shelf')) {
             $shelf = $request->shelf;
@@ -198,15 +204,19 @@ class TablarController extends Controller
         $materials = $query->paginate(30)->withQueryString();
         $maxQuantity = Material::where('lager_id', $lager_id)->max('quantity') ?? 0;
         $shelves = Shelf::where('lager_id', $lager_id)->orderBy('name')->get();
+        $materialTypes = MaterialType::orderBy('name')->get();
 
-        return view('admin.tablar.index', compact('materials', 'maxQuantity', 'lager', 'shelves'));
+        return view('admin.tablar.index', compact('materials', 'maxQuantity', 'lager', 'shelves', 'materialTypes'));
     }
 
     public function show(Request $request, int $lager_id, int $id)
     {
         $lager = Lager::findOrFail($lager_id);
         $material = Material::where('lager_id', $lager_id)
-            ->with(['suppliers' => fn ($q) => $q->orderByDesc('material_suppliers.created_at')])
+            ->with([
+                'materialType',
+                'suppliers' => fn ($q) => $q->orderByDesc('material_suppliers.created_at'),
+            ])
             ->findOrFail($id);
 
         $recentSupplier = $material->suppliers->first();
@@ -476,7 +486,7 @@ class TablarController extends Controller
         $request->merge([
             'code' => $request->input('code') ?: null,
             'threshold' => $request->input('threshold') ?: null,
-            'type' => $request->input('type') ?: null,
+            'material_type_id' => $request->input('material_type_id') ?: null,
             'unit' => $request->input('unit') ?: 'Stück',
             'order_status' => $request->input('order_status') ?: null,
             'description' => $request->input('description') ?: null,
@@ -492,7 +502,7 @@ class TablarController extends Controller
             'tablar' => 'nullable|string|max:50',
             'shelf_id' => ['nullable', 'integer', 'exists:shelves,id'],
             'threshold' => 'nullable|integer|min:0',
-            'type' => 'nullable|string|max:100',
+            'material_type_id' => 'nullable|integer|exists:material_types,id',
             'unit' => 'nullable|string|max:50',
             'order_status' => 'nullable|in:notified,ordered,blocked,delivered',
             'is_werkzeug' => 'nullable|boolean',
@@ -535,7 +545,7 @@ class TablarController extends Controller
         $request->merge([
             'code' => $request->input('code') ?: null,
             'threshold' => $request->input('threshold') ?: null,
-            'type' => $request->input('type') ?: null,
+            'material_type_id' => $request->input('material_type_id') ?: null,
             'unit' => $request->input('unit') ?: ($material->unit ?: 'Stück'),
             'order_status' => $request->input('order_status') ?: null,
             'description' => $request->input('description') ?: null,
@@ -551,7 +561,7 @@ class TablarController extends Controller
             'tablar' => 'nullable|string|max:50',
             'shelf_id' => ['nullable', 'integer', 'exists:shelves,id'],
             'threshold' => 'nullable|integer|min:0',
-            'type' => 'nullable|string|max:100',
+            'material_type_id' => 'nullable|integer|exists:material_types,id',
             'unit' => 'nullable|string|max:50',
             'order_status' => 'nullable|in:notified,ordered,blocked,delivered',
             'is_werkzeug' => 'nullable|boolean',
@@ -746,16 +756,25 @@ class TablarController extends Controller
         }
 
         // Stock by type (for doughnut)
-        $stockByType = Material::select('type', DB::raw('SUM(quantity) as total'))
-            ->groupBy('type')
+        $stockTypeRows = Material::query()
+            ->leftJoin('material_types', 'materials.material_type_id', '=', 'material_types.id')
+            ->select('material_types.name as type_name', 'material_types.color as type_color')
+            ->selectRaw('SUM(materials.quantity) as total')
+            ->groupBy('material_types.id', 'material_types.name', 'material_types.color')
             ->orderByDesc('total')
-            ->get()
-            ->mapWithKeys(fn ($r) => [$r->type ?? 'Unbekannt' => (int) $r->total])
-            ->toArray();
+            ->get();
+        $stockTypeBreakdown = $stockTypeRows
+            ->map(fn ($row) => [
+                'name' => $row->type_name ?? __('tablar.material_type.unassigned'),
+                'total' => (int) $row->total,
+                'color' => $row->type_color ?? '#64748B',
+            ])
+            ->all();
 
         return view('admin.tablar.dashboard', compact(
             'lagersCount', 'totalMaterials', 'totalUnits', 'lowStockMaterials', 'topUsed30Days',
-            'toolsCount', 'pendingOrders', 'lowStockCount', 'consumptionLabels', 'consumptionData', 'stockByType'
+            'toolsCount', 'pendingOrders', 'lowStockCount', 'consumptionLabels', 'consumptionData',
+            'stockTypeBreakdown'
         ));
     }
 

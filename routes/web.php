@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\EmailController;
 use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\FraesdataController as AdminFraesdataController;
 use App\Http\Controllers\Admin\HomeController as AdminHome;
+use App\Http\Controllers\Admin\MaterialTypeController;
 use App\Http\Controllers\Admin\PositionController;
 use App\Http\Controllers\Admin\ProjectController as AdminProject;
 use App\Http\Controllers\Admin\ProjectOfferController;
@@ -393,6 +394,8 @@ Route::middleware(['auth', 'role:admin'])
 
                 // Lager CRUD
                 Route::get('/lager/dashboard', [AdminTablarController::class, 'dashboard'])->name('lager.dashboard');
+                Route::get('/lager/types', [MaterialTypeController::class, 'index'])->name('lager.types.index');
+                Route::get('/lager/types/{materialType}/edit', [MaterialTypeController::class, 'edit'])->name('lager.types.edit');
                 Route::get('/lager', [AdminLagerController::class, 'lager'])->name('lager.index');
                 Route::post('/lager', [AdminLagerController::class, 'storeLager'])->name('lager.store');
                 Route::get('/lager/create', [AdminLagerController::class, 'createLager'])->name('lager.create');
@@ -424,6 +427,12 @@ Route::middleware(['auth', 'role:admin'])
                     Route::patch('/{id}/quantity', [AdminTablarController::class, 'updateQuantity'])->name('update-quantity');
                     Route::patch('/{id}/status', [AdminTablarController::class, 'updateStatus'])->name('update-status');
                 });
+            });
+
+            Route::middleware('module:tablar,write')->group(function () {
+                Route::post('/lager/types', [MaterialTypeController::class, 'store'])->name('lager.types.store');
+                Route::put('/lager/types/{materialType}', [MaterialTypeController::class, 'update'])->name('lager.types.update');
+                Route::delete('/lager/types/{materialType}', [MaterialTypeController::class, 'destroy'])->name('lager.types.destroy');
             });
         }
 
