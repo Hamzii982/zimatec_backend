@@ -109,6 +109,39 @@
                         </div>
                     </div>
 
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input
+                                class="form-check-input"
+                                type="checkbox"
+                                id="with_positions"
+                                name="with_positions"
+                                value="1"
+                                @checked(old('with_positions'))
+                                aria-controls="position_count_field"
+                                aria-expanded="{{ old('with_positions') ? 'true' : 'false' }}"
+                            >
+                            <label class="form-check-label fw-semibold" for="with_positions">Mit Positionen</label>
+                        </div>
+                        <div id="position_count_field" class="mt-2 {{ old('with_positions') ? '' : 'd-none' }}">
+                            <label for="position_count" class="zt-form-label">Anzahl der Positionen</label>
+                            <input
+                                type="number"
+                                name="position_count"
+                                id="position_count"
+                                class="form-control zt-select form-control-sm"
+                                min="1"
+                                max="100"
+                                value="{{ old('position_count', 1) }}"
+                                @if(old('with_positions')) required @else disabled @endif
+                            >
+                            <small class="form-text text-muted">Die Positionen werden fortlaufend mit 1, 2, 3 usw. benannt.</small>
+                            @error('position_count')
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
                     <input type="hidden" name="save_to_db" value="1">
 
                     <div class="form-check form-switch mb-3">
@@ -291,6 +324,9 @@
             const pathText = document.getElementById("path_preview_text");
             const pathPreview = document.getElementById("path_preview");
             const togglePreview = document.getElementById("toggle_path_preview");
+            const withPositions = document.getElementById("with_positions");
+            const positionCountField = document.getElementById("position_count_field");
+            const positionCount = document.getElementById("position_count");
 
             function updatePath() {
                 const kunde = kundeInput.value.trim() || "[Kunde]";
@@ -304,6 +340,17 @@
             togglePreview.addEventListener('change', function () {
                 pathPreview.classList.toggle('is-hidden', !this.checked);
             });
+
+            function updatePositionCountVisibility() {
+                const enabled = withPositions.checked;
+                positionCountField.classList.toggle('d-none', !enabled);
+                positionCount.disabled = !enabled;
+                positionCount.required = enabled;
+                withPositions.setAttribute('aria-expanded', String(enabled));
+            }
+
+            withPositions.addEventListener('change', updatePositionCountVisibility);
+            updatePositionCountVisibility();
         });
     </script>
 @endsection

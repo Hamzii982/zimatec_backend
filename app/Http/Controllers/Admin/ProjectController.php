@@ -9,6 +9,7 @@ use App\Services\Workflow\WorkflowService;
 use App\Traits\HandleFiles;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProjectController extends Controller
 {
@@ -72,6 +73,8 @@ class ProjectController extends Controller
             'start_time' => 'nullable|date',
             'end_time' => 'nullable|date|after_or_equal:start_time',
             'attach_to_workflow' => 'sometimes|boolean',
+            'with_positions' => 'sometimes|boolean',
+            'position_count' => 'exclude_unless:with_positions,1|required|integer|min:1|max:100',
         ]);
 
         $projectData = $request->only([
@@ -85,9 +88,25 @@ class ProjectController extends Controller
         ]);
 
         $projectData['from_machine_logs'] = 0;
+        $positionCount = $request->boolean('with_positions')
+            ? (int) $request->input('position_count')
+            : 0;
 
         if ($request->has('save_to_db')) {
-            $project = Project::createOrFirst($projectData);
+            $project = DB::transaction(function () use ($projectData, $positionCount) {
+                $project = Project::createOrFirst($projectData);
+
+                if ($positionCount > 0 && $project->wasRecentlyCreated) {
+                    $positions = array_map(
+                        fn (int $number): array => ['name' => (string) $number],
+                        range(1, $positionCount)
+                    );
+
+                    $project->positions()->createMany($positions);
+                }
+
+                return $project;
+            });
 
             if ($request->boolean('attach_to_workflow') && $project) {
                 try {
