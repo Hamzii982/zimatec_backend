@@ -62,8 +62,8 @@ test('QR export selector searches materials across warehouses and applies all fi
 
     $response = $this->get(route('admin.materials.qr-codes.index', [
         'search' => 'CNC',
-        'type' => 'Fräs',
-        'lager' => 'Neben',
+        'type' => $fraeserType->id,
+        'lager' => $lager->id,
         'shelf' => 'B2',
     ]));
 
@@ -73,7 +73,13 @@ test('QR export selector searches materials across warehouses and applies all fi
                 && $materials->first()->is($material);
         })
         ->assertSee('id="qrSelectPage"', false)
-        ->assertSee('qr-material-card__article', false);
+        ->assertSee('qr-material-card__article', false)
+        ->assertSee('name="type"', false)
+        ->assertSee('name="lager"', false)
+        ->assertSee('value="'.$fraeserType->id.'"', false)
+        ->assertSee('value="'.$lager->id.'"', false)
+        ->assertSee($fraeserType->name)
+        ->assertSee($lager->name);
 
     $descriptionSearch = $this->get(route('admin.materials.qr-codes.index', [
         'search' => 'CNC-Kühlung',
@@ -167,15 +173,20 @@ test('print action renders selected QR codes with their existing scan payloads a
     $response->assertOk()
         ->assertViewIs('admin.tablar.qr-codes.print')
         ->assertSee('ART-007')
+        ->assertSee('Spannzange')
         ->assertSee('Messstift')
-        ->assertSee('qr-print-label__code--article', false)
-        ->assertSee('qr-print-label__code--name', false);
+        ->assertSee('qr-print-label__article', false)
+        ->assertSee('qr-print-label__name', false);
 
-    $labels = $response->viewData('pages')->first();
+    $labels = $response->viewData('rows')->first();
 
     expect($labels[0]['material']->is($material))->toBeTrue()
         ->and($labels[0]['qrPayload'])->toBe(route('materials.scan', ['material' => $material->id]))
         ->and($labels[1]['material']->is($materialWithoutCode))->toBeTrue();
+
+    $response->assertDontSee('page-break-after: always')
+        ->assertSee('qr-print-label__article', false)
+        ->assertSee('qr-print-label__name', false);
 });
 
 test('print action rejects empty duplicate and nonexistent selections', function () {

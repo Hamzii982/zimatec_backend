@@ -4,30 +4,44 @@
 
 @push('styles')
 <style>
-    .qr-print-page {
+    .qr-print-document {
         width: min(100%, 202mm);
-        min-height: 289mm;
-        margin: 0 auto 1.5rem;
-        padding: 3mm;
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        grid-template-rows: repeat(10, minmax(0, 1fr));
-        gap: 1mm;
-        background: #fff;
+        margin: 0 auto;
+    }
+
+    .qr-print-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: separate;
+        border-spacing: 0 .5mm;
     }
 
     .qr-print-label {
         min-width: 0;
-        min-height: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         padding: 1mm;
-        border: 1px dashed #adb5bd;
         text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .qr-print-table td {
+        width: 20%;
+        height: 25mm;
+        padding: 1mm;
+        border: 1px dashed #adb5bd;
+        vertical-align: middle;
+    }
+
+    .qr-print-table tr {
         break-inside: avoid;
         page-break-inside: avoid;
+    }
+
+    .qr-print-table__empty {
+        border-color: transparent !important;
     }
 
     .qr-print-label img {
@@ -38,20 +52,22 @@
         object-fit: contain;
     }
 
-    .qr-print-label__code {
+    .qr-print-label__article,
+    .qr-print-label__name {
         max-width: 100%;
         margin-top: .5mm;
-        font-size: 4.5pt;
+        font-size: 5pt;
         line-height: 1.05;
         overflow-wrap: anywhere;
-        word-break: break-word;
+        hyphens: auto;
     }
 
-    .qr-print-label__code--article {
+    .qr-print-label__article {
         color: #002752;
+        font-weight: 700;
     }
 
-    .qr-print-label__code--name {
+    .qr-print-label__name {
         color: #1b1f24;
     }
 
@@ -79,24 +95,19 @@
             padding: 0;
         }
 
-        .qr-print-page {
+        .qr-print-document {
             width: 202mm;
-            height: 289mm;
-            min-height: 0;
             margin: 0;
             padding: 0;
-            gap: 1mm;
             box-shadow: none !important;
-            page-break-after: always;
-            break-after: page;
         }
 
-        .qr-print-page:last-child {
-            page-break-after: auto;
-            break-after: auto;
+        .qr-print-table {
+            width: 202mm;
+            border-spacing: 0 .5mm;
         }
 
-        .qr-print-label {
+        .qr-print-table td {
             border: 0.2mm solid #ced4da;
         }
     }
@@ -120,20 +131,30 @@
         </div>
     </div>
 
-    @foreach($pages as $page)
-        <section class="qr-print-page shadow-sm" aria-label="{{ __('tablar.qr_export.print_page') }}">
-            @foreach($page as $label)
-                <article class="qr-print-label">
-                    <img
-                        src="data:image/svg+xml;base64,{{ base64_encode($label['qrSvg']) }}"
-                        alt="{{ __('tablar.qr_export.qr_alt', ['name' => $label['material']->name]) }}"
-                    >
-                    <span class="qr-print-label__code {{ filled($label['material']->code) ? 'qr-print-label__code--article' : 'qr-print-label__code--name' }}">
-                        {{ filled($label['material']->code) ? $label['material']->code : $label['material']->name }}
-                    </span>
-                </article>
+    <table class="qr-print-table" aria-label="{{ __('tablar.qr_export.print_page') }}">
+        <tbody>
+            @foreach($rows as $row)
+                <tr>
+                    @foreach($row as $label)
+                        <td>
+                            <article class="qr-print-label">
+                                <img
+                                    src="data:image/svg+xml;base64,{{ base64_encode($label['qrSvg']) }}"
+                                    alt="{{ __('tablar.qr_export.qr_alt', ['name' => $label['material']->name]) }}"
+                                >
+                                @if(filled($label['material']->code))
+                                    <span class="qr-print-label__article">{{ $label['material']->code }}</span>
+                                @endif
+                                <span class="qr-print-label__name">{{ $label['material']->name }}</span>
+                            </article>
+                        </td>
+                    @endforeach
+                    @for($emptyCell = $row->count(); $emptyCell < 5; $emptyCell++)
+                        <td class="qr-print-table__empty" aria-hidden="true"></td>
+                    @endfor
+                </tr>
             @endforeach
-        </section>
-    @endforeach
+        </tbody>
+    </table>
 </div>
 @endsection

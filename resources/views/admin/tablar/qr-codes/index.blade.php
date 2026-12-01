@@ -102,11 +102,25 @@
                     </div>
                     <div class="col-sm-6 col-lg-2">
                         <label for="qrMaterialType" class="form-label">{{ __('tablar.qr_export.type') }}</label>
-                        <input type="text" name="type" id="qrMaterialType" class="form-control" value="{{ $filters['type'] ?? '' }}">
+                        <select name="type" id="qrMaterialType" class="form-select">
+                            <option value="">{{ __('tablar.qr_export.all_types') }}</option>
+                            @foreach($types as $type)
+                                <option value="{{ $type->id }}" @selected((string) ($filters['type'] ?? '') === (string) $type->id)>
+                                    {{ $type->name }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="col-sm-6 col-lg-2">
                         <label for="qrMaterialLager" class="form-label">{{ __('tablar.qr_export.lager') }}</label>
-                        <input type="text" name="lager" id="qrMaterialLager" class="form-control" value="{{ $filters['lager'] ?? '' }}">
+                        <select name="lager" id="qrMaterialLager" class="form-select">
+                            <option value="">{{ __('tablar.qr_export.all_lagers') }}</option>
+                            @foreach($lagers as $lager)
+                                <option value="{{ $lager->id }}" @selected((string) ($filters['lager'] ?? '') === (string) $lager->id)>
+                                    {{ $lager->name }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="col-sm-6 col-lg-2">
                         <label for="qrMaterialShelf" class="form-label">{{ __('tablar.qr_export.shelf') }}</label>

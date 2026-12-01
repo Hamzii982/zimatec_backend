@@ -44,27 +44,26 @@ class TablarController extends Controller
             });
         }
 
-        foreach (['type', 'lager', 'shelf'] as $filter) {
-            $value = trim((string) ($filters[$filter] ?? ''));
-
-            if ($value === '') {
-                continue;
-            }
-
-            $pattern = '%'.$this->escapeLikeWildcards($value).'%';
-
-            if ($filter === 'type') {
-                $query->whereHas('materialType', fn ($typeQuery) => $typeQuery
-                    ->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
-            } elseif ($filter === 'lager') {
-                $query->whereHas('lager', fn ($lagerQuery) => $lagerQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
-            } else {
-                $query->where(function ($shelfQuery) use ($pattern) {
-                    $shelfQuery->whereHas('shelf', fn ($relatedShelfQuery) => $relatedShelfQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]))
-                        ->orWhereRaw("tablar LIKE ? ESCAPE '!'", [$pattern]);
-                });
-            }
+        if (! empty($filters['type'])) {
+            $query->where('material_type_id', (int) $filters['type']);
         }
+
+        if (! empty($filters['lager'])) {
+            $query->where('lager_id', (int) $filters['lager']);
+        }
+
+        $shelf = trim((string) ($filters['shelf'] ?? ''));
+        if ($shelf !== '') {
+            $pattern = '%'.$this->escapeLikeWildcards($shelf).'%';
+
+            $query->where(function ($shelfQuery) use ($pattern) {
+                $shelfQuery->whereHas('shelf', fn ($relatedShelfQuery) => $relatedShelfQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]))
+                    ->orWhereRaw("tablar LIKE ? ESCAPE '!'", [$pattern]);
+            });
+        }
+
+        $types = MaterialType::query()->orderBy('name')->get(['id', 'name', 'color']);
+        $lagers = Lager::query()->orderBy('name')->get(['id', 'name']);
 
         $materials = $query
             ->orderBy('name')
@@ -72,7 +71,7 @@ class TablarController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        return view('admin.tablar.qr-codes.index', compact('materials', 'selectedIds', 'filters'));
+        return view('admin.tablar.qr-codes.index', compact('materials', 'selectedIds', 'filters', 'types', 'lagers'));
     }
 
     public function printQrCodes(PrintMaterialQrCodesRequest $request)
@@ -100,9 +99,9 @@ class TablarController extends Controller
             ];
         });
 
-        $pages = $labels->chunk(50);
+        $rows = $labels->chunk(5);
 
-        return view('admin.tablar.qr-codes.print', compact('pages', 'selectedIds'));
+        return view('admin.tablar.qr-codes.print', compact('rows', 'selectedIds'));
     }
 
     private function materialIdFromQrPayload(string $value): ?int
