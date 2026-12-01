@@ -62,7 +62,9 @@ test('QR export selector searches materials across warehouses and applies all fi
         ->assertViewHas('materials', function ($materials) use ($material) {
             return $materials->total() === 1
                 && $materials->first()->is($material);
-        });
+        })
+        ->assertSee('id="qrSelectPage"', false)
+        ->assertSee('qr-material-card__article', false);
 
     $descriptionSearch = $this->get(route('admin.materials.qr-codes.index', [
         'search' => 'CNC-Kühlung',
@@ -156,7 +158,9 @@ test('print action renders selected QR codes with their existing scan payloads a
     $response->assertOk()
         ->assertViewIs('admin.tablar.qr-codes.print')
         ->assertSee('ART-007')
-        ->assertSee(__('tablar.qr_export.missing_code'));
+        ->assertSee('Messstift')
+        ->assertSee('qr-print-label__code--article', false)
+        ->assertSee('qr-print-label__code--name', false);
 
     $labels = $response->viewData('pages')->first();
 

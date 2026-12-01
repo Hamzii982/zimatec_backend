@@ -45,7 +45,7 @@ return [
 
     'qr_export' => [
         'title' => 'Material-QR-Etiketten',
-        'sidebar_link' => 'QR-Code-Etiketten drucken',
+        'sidebar_link' => 'QR-Code Verwalten',
         'open_selector' => 'Weitere QR-Etiketten drucken',
         'description' => 'Materialien suchen, über mehrere Seiten auswählen und kompakte QR-Etiketten für den Druck vorbereiten.',
         'search_label' => 'Name, Beschreibung, Artikelnummer oder QR-Code',
@@ -56,6 +56,8 @@ return [
         'apply_filters' => 'Filter anwenden',
         'reset_filters' => 'Filter zurücksetzen',
         'selected_count' => 'Ausgewählt: :count',
+        'select_page' => 'Alle auf dieser Seite auswählen',
+        'deselect_page' => 'Auswahl dieser Seite aufheben',
         'clear_selection' => 'Auswahl aufheben',
         'print_selected' => 'Auswahl drucken',
         'no_materials' => 'Keine Materialien zu den Filtern gefunden.',

@@ -6,6 +6,7 @@
 <style>
     .qr-material-card {
         height: 100%;
+        min-width: 0;
         border: 1px solid #dee2e6;
         border-radius: .75rem;
         cursor: pointer;
@@ -13,13 +14,49 @@
     }
 
     .qr-material-card:has(input:checked) {
-        border-color: #0d6efd;
-        box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .15);
+        border-color: #002752;
+        box-shadow: 0 0 0 .15rem rgba(0, 39, 82, .15);
     }
 
     .qr-material-card__checkbox {
         width: 1.15rem;
         height: 1.15rem;
+        flex: 0 0 auto;
+        accent-color: #002752;
+    }
+
+    .qr-material-card__checkbox:checked {
+        border-color: #002752;
+        background-color: #002752;
+    }
+
+    .qr-material-card__checkbox:focus {
+        border-color: #002752;
+        box-shadow: 0 0 0 .25rem rgba(0, 39, 82, .2);
+    }
+
+    .qr-material-card__content {
+        min-width: 0;
+        flex: 1 1 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .qr-material-card__article {
+        color: #002752;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        word-break: break-all;
+    }
+
+    .qr-material-card__badges {
+        min-width: 0;
+    }
+
+    .qr-material-card__badges .badge {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 </style>
 @endpush
@@ -89,6 +126,9 @@
                 <span class="badge text-bg-primary" id="qrSelectedCount">
                     {{ __('tablar.qr_export.selected_count', ['count' => count($selectedIds)]) }}
                 </span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="qrSelectPage" aria-pressed="false">
+                    {{ __('tablar.qr_export.select_page') }}
+                </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="qrClearSelection">
                     {{ __('tablar.qr_export.clear_selection') }}
                 </button>
@@ -114,16 +154,16 @@
                                     @checked(in_array((int) $material->id, $selectedIds, true))
                                     aria-label="{{ __('tablar.qr_export.select_material', ['name' => $material->name]) }}"
                                 >
-                                <span class="min-w-0">
+                                <span class="qr-material-card__content">
                                     <span class="d-block fw-semibold text-break">{{ $material->name }}</span>
                                     <span class="d-block small text-muted">
                                         {{ __('tablar.qr_export.article_number') }}:
-                                        <code>{{ filled($material->code) ? $material->code : __('tablar.qr_export.missing_code') }}</code>
+                                        <code class="qr-material-card__article">{{ filled($material->code) ? $material->code : __('tablar.qr_export.missing_code') }}</code>
                                     </span>
                                     @if($material->description)
                                         <span class="d-block small mt-2 text-break">{{ \Illuminate\Support\Str::limit($material->description, 110) }}</span>
                                     @endif
-                                    <span class="d-flex flex-wrap gap-1 mt-2">
+                                    <span class="qr-material-card__badges d-flex flex-wrap gap-1 mt-2">
                                         @if($material->type)
                                             <span class="badge text-bg-light">{{ $material->type }}</span>
                                         @endif
@@ -155,6 +195,7 @@
         const hiddenContainer = document.getElementById('qrSelectedIdsHidden');
         const selectedCount = document.getElementById('qrSelectedCount');
         const printButton = document.getElementById('qrPrintSelected');
+        const selectPageButton = document.getElementById('qrSelectPage');
         const clearButton = document.getElementById('qrClearSelection');
         const resetFiltersLink = document.getElementById('qrResetFilters');
         const checkboxes = Array.from(document.querySelectorAll('.qr-material-card__checkbox'));
@@ -209,9 +250,22 @@
             selectedCount.textContent = @json(__('tablar.qr_export.selected_count', ['count' => '__COUNT__']))
                 .replace('__COUNT__', String(selectedIds.length));
             printButton.disabled = selectedIds.length === 0;
+
+            const allVisibleSelected = checkboxes.length > 0 && checkboxes.every((checkbox) => checkbox.checked);
+            selectPageButton.textContent = allVisibleSelected
+                ? @json(__('tablar.qr_export.deselect_page'))
+                : @json(__('tablar.qr_export.select_page'));
+            selectPageButton.setAttribute('aria-pressed', String(allVisibleSelected));
+            selectPageButton.disabled = checkboxes.length === 0;
         }
 
         checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateSelection));
+
+        selectPageButton.addEventListener('click', function () {
+            const selectPage = !checkboxes.every((checkbox) => checkbox.checked);
+            checkboxes.forEach((checkbox) => { checkbox.checked = selectPage; });
+            updateSelection();
+        });
 
         clearButton.addEventListener('click', function () {
             checkboxes.forEach((checkbox) => { checkbox.checked = false; });
@@ -248,6 +302,8 @@
             document.body.appendChild(form);
             form.submit();
         });
+
+        updateSelection();
     });
 </script>
 @endpush

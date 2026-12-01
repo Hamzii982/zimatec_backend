@@ -56,6 +56,8 @@ return [
         'apply_filters' => 'Apply filters',
         'reset_filters' => 'Reset filters',
         'selected_count' => 'Selected: :count',
+        'select_page' => 'Select all on this page',
+        'deselect_page' => 'Deselect this page',
         'clear_selection' => 'Clear selection',
         'print_selected' => 'Print selection',
         'no_materials' => 'No materials match these filters.',

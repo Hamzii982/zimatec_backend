@@ -32,18 +32,27 @@
 
     .qr-print-label img {
         display: block;
-        width: 15mm;
-        height: 15mm;
+        width: 13mm;
+        height: 13mm;
         max-width: 100%;
         object-fit: contain;
     }
 
     .qr-print-label__code {
         max-width: 100%;
-        margin-top: 1mm;
-        font-size: 7pt;
-        line-height: 1.1;
+        margin-top: .5mm;
+        font-size: 4.5pt;
+        line-height: 1.05;
         overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .qr-print-label__code--article {
+        color: #002752;
+    }
+
+    .qr-print-label__code--name {
+        color: #1b1f24;
     }
 
     @media print {
@@ -119,8 +128,8 @@
                         src="data:image/svg+xml;base64,{{ base64_encode($label['qrSvg']) }}"
                         alt="{{ __('tablar.qr_export.qr_alt', ['name' => $label['material']->name]) }}"
                     >
-                    <span class="qr-print-label__code">
-                        {{ filled($label['material']->code) ? $label['material']->code : __('tablar.qr_export.missing_code') }}
+                    <span class="qr-print-label__code {{ filled($label['material']->code) ? 'qr-print-label__code--article' : 'qr-print-label__code--name' }}">
+                        {{ filled($label['material']->code) ? $label['material']->code : $label['material']->name }}
                     </span>
                 </article>
             @endforeach
