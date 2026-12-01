@@ -12,10 +12,6 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success" role="status">{{ session('success') }}</div>
-    @endif
-
     <div class="row g-4">
         <div class="col-lg-7">
             <section class="card border-0 shadow-sm">

@@ -4,7 +4,7 @@ return [
 
     'material_type' => [
         'title' => 'Materialientypen verwalten',
-        'dashboard_link' => 'Lagerverwaltung Materialientypen',
+        'dashboard_link' => 'Materialientypen',
         'description_intro' => 'Materialtypen und ihre Kennfarben verwalten.',
         'back_to_dashboard' => 'Zurück zum Lager-Dashboard',
         'create_title' => 'Neuen Materialientyp erstellen',
