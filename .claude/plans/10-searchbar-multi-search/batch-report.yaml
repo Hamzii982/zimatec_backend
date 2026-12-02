@@ -1,0 +1,34 @@
+status: "implemented"
+feature: "10-searchbar-multi-search"
+
+summary:
+  implementation: "Complete"
+  tests: "14 passed, 74 assertions."
+  route_checks: "Both admin search routes registered with auth and role:admin middleware."
+  pint: "Passed for changed PHP files after formatting."
+  javascript_syntax: "Passed for search.js and tablar/index.js."
+  git_diff_check: "Passed."
+  browser_smoke: "Not run; permission to start the local application was denied."
+  ui_follow_up: "Desktop navbar search is width-limited; search page uses time-page ZT tabs/card styling, left filters/right results, and clickable entity cards without separate Open/Edit buttons."
+
+required_endpoints: []
+
+endpoint_probes:
+  - method: "GET"
+    path: "/admin/search"
+    status: "verified-by-route-and-feature-tests"
+    result: "PASS"
+  - method: "GET"
+    path: "/admin/search/suggestions"
+    status: "verified-by-route-and-feature-tests"
+    result: "PASS"
+
+test_results:
+  command: "php artisan test --filter=AdminGlobalSearchTest"
+  passed: 14
+  failed: 0
+  assertions: 74
+
+warnings:
+  - severity: "LOW"
+    message: "T015 browser smoke testing remains unverified because permission to start the local app was denied."

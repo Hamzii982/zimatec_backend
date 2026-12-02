@@ -151,6 +151,7 @@
         }, 2000);
     </script>
 
+    <script src="{{ asset('js/admin/search.js') }}"></script>
     <script src="{{ asset('js/admin/notifications.js') }}"></script>
 
     <script>

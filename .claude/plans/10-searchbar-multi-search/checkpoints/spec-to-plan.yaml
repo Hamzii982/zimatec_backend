@@ -1,0 +1,142 @@
+metadata:
+  generated: "2026-12-02"
+  source_spec: ".claude/specs/10-searchbar-multi-search.md"
+  target_plan: ".claude/plans/10-searchbar-multi-search/plan.md"
+
+summary:
+  total_requirements: 15
+  covered_requirements: 15
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: "REQ-001"
+    req_description: "Keep both search endpoints admin-only."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "Backend routes and search result contracts"
+      items: ["2.1"]
+    notes: "Derived from source spec Definition of Done 1."
+  - req_id: "REQ-002"
+    req_description: "Use q while preserving legacy keyword."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1"
+      phase_name: "Foundational tests and request contract"
+      items: ["1.1", "1.2"]
+    notes: "Derived from source spec Definition of Done 2."
+  - req_id: "REQ-003"
+    req_description: "All tab groups enabled entity results with counts and top-five sections."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User story 1 — directly openable full search/filter page"
+      items: ["3.1", "3.2"]
+    notes: "Derived from source spec Definition of Done 3."
+  - req_id: "REQ-004"
+    req_description: "Direct-open full search/filter page and type tabs, including blank-text browse."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User story 1 — directly openable full search/filter page"
+      items: ["3.1", "3.2"]
+    notes: "Derived from source spec Definition of Done 4."
+  - req_id: "REQ-005"
+    req_description: "Type counts, pagination state, and relevance/newest sorting."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User story 1 — directly openable full search/filter page"
+      items: ["3.1", "3.2"]
+    notes: "Derived from source spec Definition of Done 5."
+  - req_id: "REQ-006"
+    req_description: "Search documented entity and relationship fields; respect module availability."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1"
+      phase_name: "Foundational tests and request contract"
+      items: ["1.2"]
+    notes: "Derived from source spec Definition of Done 6."
+  - req_id: "REQ-007"
+    req_description: "Provide entity-specific filters for Project/User/Material."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User story 1 — directly openable full search/filter page"
+      items: ["3.1", "3.2"]
+    notes: "Derived from source spec Definition of Done 7."
+  - req_id: "REQ-008"
+    req_description: "Parse prefixes and rerun scope chips."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "User story 2 — scoped navbar search dropdown"
+      items: ["4.1"]
+    notes: "Derived from source spec Definition of Done 8."
+  - req_id: "REQ-009"
+    req_description: "Rank exact business order number/email matches first."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1"
+      phase_name: "Foundational tests and request contract"
+      items: ["1.2"]
+    notes: "Derived from source spec Definition of Done 9."
+  - req_id: "REQ-010"
+    req_description: "Default Materials on Materials pages while preserving All."
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "User story 2 — scoped navbar search dropdown"
+      items: ["4.1"]
+    notes: "Derived from source spec Definition of Done 10."
+  - req_id: "REQ-011"
+    req_description: "Render safe result details and authorized quick actions."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User story 1 — directly openable full search/filter page"
+      items: ["3.2"]
+    notes: "Derived from source spec Definition of Done 11."
+  - req_id: "REQ-012"
+    req_description: "Show spelling guidance and all-types action for empty scoped results."
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User story 1 — directly openable full search/filter page"
+      items: ["3.2"]
+    notes: "Derived from source spec Definition of Done 12."
+  - req_id: "REQ-013"
+    req_description: "Provide Pest coverage for controller, query, filter, scope, and access behavior."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1"
+      phase_name: "Foundational tests and request contract"
+      items: ["1.1"]
+    notes: "Derived from source spec Definition of Done 13."
+  - req_id: "REQ-014"
+    req_description: "Verify keyboard, mobile, desktop dropdown and direct navigation."
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "User story 2 — scoped navbar search dropdown"
+      items: ["4.1"]
+    notes: "Derived from source spec Definition of Done 14."
+  - req_id: "REQ-015"
+    req_description: "Pass Pint on changed PHP."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-5"
+      phase_name: "Polish and verification"
+      items: ["5.2"]
+    notes: "Derived from source spec Definition of Done 15."
+
+missing_requirements: []
+orphan_plan_items: []
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "The source spec uses numbered Definition of Done entries rather than REQ-XXX identifiers; REQ-001..REQ-015 are aligned to those entries in order."
+    - "No standalone constitution.md or design-artifact bundle exists; plan uses CLAUDE.md and verified source/spec context."

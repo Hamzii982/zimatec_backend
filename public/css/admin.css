@@ -95,6 +95,33 @@ body {
     background-color: #fff !important;
 }
 
+.navbar-global-search .global-search-root {
+    width: 100%;
+}
+
+@media (min-width: 992px) {
+    nav.navbar > .container-fluid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 1rem;
+        align-items: center;
+    }
+
+    .navbar-global-search {
+        grid-column: 1;
+        justify-self: center;
+        width: min(560px, 100%);
+        max-width: 560px;
+        margin: 0;
+    }
+
+    .navbar .container-fluid > .d-flex.align-items-center.ms-auto {
+        grid-column: 2;
+        justify-self: end;
+        margin-left: 0 !important;
+    }
+}
+
 .text-primary, .username-text, .user-menu::after {
     color: #002752 !important;
 }

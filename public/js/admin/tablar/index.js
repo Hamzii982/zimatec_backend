@@ -412,6 +412,22 @@ document.addEventListener('DOMContentLoaded', () => {
         window.history.replaceState({}, '', clean);
     }
 
+    const editMaterialId = urlParams.get('edit_material');
+    if (editMaterialId) {
+        const row = Array.from(document.querySelectorAll('.clickable-row'))
+            .find(item => item.getAttribute('data-id') === editMaterialId);
+        const editButton = row?.querySelector('.zt-icon-btn--edit');
+
+        if (editButton) {
+            editButton.click();
+        }
+
+        urlParams.delete('edit_material');
+        const qs = urlParams.toString();
+        const clean = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+        window.history.replaceState({}, '', clean);
+    }
+
 });
 
 // ─── SEARCH SUPPLIERS ─────────────────────────────────────────────────────────

@@ -7,15 +7,17 @@
         </button>
         {{-- Left Side --}}
 
-        {{-- 🔍 Search Bar (desktop) --}}
-        <form class="d-none d-lg-flex justify-content-center w-100 position-relative" role="search" method="GET" action="{{ route('admin.search') }}" id="desktopSearchForm">
-            <div class="input-group" style="max-width: 600px; width: 100%;">
-                <input type="search" name="keyword" class="form-control form-control-sm rounded-start-pill bg-light border-0 ps-3"
-                    placeholder="Search..." aria-label="Search">
-                <button class="btn btn-top-search rounded-end-pill px-3" type="submit" style="border: none;">
-                    <i class="bi bi-search"></i>
-                </button>
-            </div>
+        {{-- Search Bar (desktop) --}}
+        <form
+            class="global-search-form navbar-global-search d-none d-lg-flex"
+            role="search"
+            method="GET"
+            action="{{ route('admin.search') }}"
+            data-suggestions-url="{{ route('admin.search.suggestions') }}"
+            data-results-url="{{ route('admin.search') }}"
+            data-default-scope="{{ request()->routeIs('admin.tablar.*') ? 'materials' : 'all' }}"
+        >
+            @include('admin.partials.global-search-control', ['searchId' => 'desktop'])
         </form>
 
         {{-- 🔍 Mobile Search Toggle Button --}}
@@ -25,17 +27,19 @@
 
         {{-- 🔍 Mobile Search Expandable Bar --}}
         <div class="mobile-search-overlay d-lg-none" id="mobileSearchOverlay">
-            <form class="d-flex w-100" role="search" method="GET" action="{{ route('admin.search') }}">
+            <form
+                class="global-search-form d-flex w-100"
+                role="search"
+                method="GET"
+                action="{{ route('admin.search') }}"
+                data-suggestions-url="{{ route('admin.search.suggestions') }}"
+                data-results-url="{{ route('admin.search') }}"
+                data-default-scope="{{ request()->routeIs('admin.tablar.*') ? 'materials' : 'all' }}"
+            >
                 <button type="button" class="btn btn-light me-2 flex-shrink-0" id="mobileSearchClose">
                     <i class="bi bi-arrow-left"></i>
                 </button>
-                <div class="input-group">
-                    <input type="search" name="keyword" class="form-control form-control-sm bg-light border-0 ps-3"
-                        placeholder="Search..." aria-label="Search" id="mobileSearchInput">
-                    <button class="btn btn-top-search px-3" type="submit" style="border: none;">
-                        <i class="bi bi-search"></i>
-                    </button>
-                </div>
+                @include('admin.partials.global-search-control', ['searchId' => 'mobile'])
             </form>
         </div>
 

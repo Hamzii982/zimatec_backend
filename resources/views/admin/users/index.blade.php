@@ -30,12 +30,13 @@
         height: 42px;
         min-width: 42px;
         border-radius: 50%;
-        background: linear-gradient(135deg, var(--brand-blue), #4a7fc9);
+        background: var(--brand-blue-light);
+        color: var(--brand-blue);
+        border: 1px solid rgba(0, 39, 82, .12);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.15rem;
-        box-shadow: 0 2px 5px rgba(0, 39, 82, .25);
+        font-size: 1.1rem;
     }
 
     .user-cell .user-name {
@@ -153,8 +154,8 @@
 
                                 <td>
                                     <div class="user-cell">
-                                        <div class="avatar-circle">
-                                            {{ $user->role === 'admin' ? '🧑‍💼' : '🙂' }}
+                                        <div class="avatar-circle" aria-hidden="true">
+                                            <i class="bi {{ $user->role === 'admin' ? 'bi-shield-lock-fill' : 'bi-person-fill' }}"></i>
                                         </div>
                                         <div>
                                             <div class="user-name">{{ $user->name }}</div>

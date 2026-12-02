@@ -3,19 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AdminSearchRequest;
+use App\Models\Lager;
 use App\Models\Machine;
+use App\Models\Material;
 use App\Models\Notification;
+use App\Models\Process;
 use App\Models\Project;
+use App\Models\ProjectStatus;
+use App\Models\TimeChangeRequest;
 use App\Models\TimeRecord;
 use App\Models\User;
-use App\Models\Material;
-use App\Models\Lager;
-use App\Models\TimeChangeRequest;
-use App\Models\ProjectStatus;
-use App\Models\Process;
+use App\Services\Admin\GlobalSearchService;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
 {
@@ -29,7 +29,7 @@ class HomeController extends Controller
         // --- Summary counts ---
         $projectsCount = Project::count();
         $usersCount = User::count();
-    
+
         $hour = Carbon::now()->hour;
         switch (time()) {
             case time() >= strtotime('05:00') && time() < strtotime('12:00'):
@@ -44,7 +44,7 @@ class HomeController extends Controller
             default:
                 $greeting = 'Willkommen zurück';
         }
-    
+
         // --- Recent Projects (last 5) ---
         $recentProjects = Project::orderBy('start_time', 'desc')
             ->take(5)
@@ -60,7 +60,7 @@ class HomeController extends Controller
                     'status' => $project->status?->name ?? 'unknown',
                 ];
             });
-    
+
         // --- Projects Chart ---
         $projectLabels = Project::latest()
             ->take(5)
@@ -72,49 +72,49 @@ class HomeController extends Controller
                 ])->filter(fn ($number) => filled($number))->implode(' / ');
             })
             ->toArray();
-    
+
         $projectData = Project::latest()
             ->take(5)
             ->withCount('processes')
             ->pluck('processes_count')
             ->toArray();
-    
+
         // --- Users Chart (registrations per day for last 7 days) ---
         $userLabels = [];
         $userData = [];
         $start = Carbon::today()->subDays(6);
-    
+
         for ($i = 0; $i < 7; $i++) {
             $date = $start->copy()->addDays($i);
             $userLabels[] = $date->format('d M');
             $userData[] = User::whereDate('created_at', $date)->count();
         }
-    
+
         // --- Activity Summary (last 10 days) ---
         $endDate = Carbon::today();
         $startDate = $endDate->copy()->subDays(9);
-    
+
         $mostActiveMachine = $this->getMostActiveMachine($startDate, $endDate);
         $mostActiveUser = $this->getMostActiveUser($startDate, $endDate);
-    
+
         // --- Lagers / Materials summary ---
         // NOTE: adjust model/column names below to match your actual schema
         // (Material, MaterialInstance, Lager) — these are my best guess based
         // on the warehouse module you described (min/reorder level per material,
         // current stock derived from summed material_instances).
         $lagersCount = Lager::count();
-        $materialsCount = Material::where("is_werkzeug", false)->count();
-        $werkzeugeCount = Material::where("is_werkzeug", true)->count();
-    
+        $materialsCount = Material::where('is_werkzeug', false)->count();
+        $werkzeugeCount = Material::where('is_werkzeug', true)->count();
+
         $lowStockQuery = function ($query) {
             $query->whereRaw('quantity <= COALESCE(threshold, 0)');
         };
-    
+
         $lowStockMaterials = Material::where($lowStockQuery)
             ->orderBy('quantity')
             ->take(2)
             ->get();
-    
+
         $lowStockCount = Material::where($lowStockQuery)->count();
 
         // --- Machine Utilization Heatmap (last 10 days, hourly buckets) ---
@@ -152,7 +152,7 @@ class HomeController extends Controller
             ->orderBy('end_time', 'asc')
             ->take(8)
             ->get();
-    
+
         return view('admin.home.index', compact(
             'projectsCount', 'usersCount', 'recentProjects',
             'projectLabels', 'projectData', 'userLabels', 'userData', 'greeting',
@@ -174,6 +174,7 @@ class HomeController extends Controller
             }
             $data[] = $row;
         }
+
         return ['machines' => $machines, 'data' => $data];
     }
 
@@ -195,17 +196,23 @@ class HomeController extends Controller
 
         foreach ($processes as $process) {
             $machine = $process->machine;
-            if (!$machine) continue;
+            if (! $machine) {
+                continue;
+            }
 
             $start = Carbon::parse($process->start_time);
             $end = Carbon::parse($process->end_time);
-            if ($end->lte($start)) continue;
+            if ($end->lte($start)) {
+                continue;
+            }
 
             $machineNames[$machine->id] = $machine->name;
 
             $busyIntervals = [[$start->copy(), $end->copy()]];
             foreach ($process->pauses as $pause) {
-                if (!$pause->pause_start || !$pause->pause_end) continue;
+                if (! $pause->pause_start || ! $pause->pause_end) {
+                    continue;
+                }
                 $busyIntervals = $this->subtractInterval(
                     $busyIntervals,
                     Carbon::parse($pause->pause_start),
@@ -248,6 +255,7 @@ class HomeController extends Controller
         foreach ($intervals as [$s, $e]) {
             if ($pauseEnd->lte($s) || $pauseStart->gte($e)) {
                 $result[] = [$s, $e];
+
                 continue;
             }
             if ($pauseStart->gt($s)) {
@@ -257,6 +265,7 @@ class HomeController extends Controller
                 $result[] = [$pauseEnd->copy(), $e];
             }
         }
+
         return $result;
     }
 
@@ -267,7 +276,7 @@ class HomeController extends Controller
             $hour = (int) $cursor->format('G');
             $nextHourBoundary = $cursor->copy()->minute(0)->second(0)->addHour();
             $segmentEnd = $nextHourBoundary->lt($end) ? $nextHourBoundary : $end->copy();
-            
+
             $seconds = $cursor->diffInSeconds($segmentEnd, true);
             $matrix[$machineId][$hour] = ($matrix[$machineId][$hour] ?? 0) + $seconds;
             $cursor = $segmentEnd;
@@ -287,12 +296,14 @@ class HomeController extends Controller
         $machineHours = [];
         foreach ($records as $record) {
             $machine = $record->machine;
-            if (!$machine) continue;
+            if (! $machine) {
+                continue;
+            }
 
             $machineId = $machine->id;
             $machineName = $machine->name;
 
-            if (!isset($machineHours[$machineId])) {
+            if (! isset($machineHours[$machineId])) {
                 $machineHours[$machineId] = [
                     'machine' => $machine,
                     'hours' => 0,
@@ -312,6 +323,7 @@ class HomeController extends Controller
         });
 
         $topMachine = reset($machineHours);
+
         return (object) [
             'machine' => $topMachine['machine'],
             'hours' => $topMachine['hours'],
@@ -331,11 +343,13 @@ class HomeController extends Controller
         $userHours = [];
         foreach ($records as $record) {
             $user = $record->user;
-            if (!$user) continue;
+            if (! $user) {
+                continue;
+            }
 
             $userId = $user->id;
 
-            if (!isset($userHours[$userId])) {
+            if (! isset($userHours[$userId])) {
                 $userHours[$userId] = [
                     'user' => $user,
                     'hours' => 0,
@@ -355,6 +369,7 @@ class HomeController extends Controller
         });
 
         $topUser = reset($userHours);
+
         return (object) [
             'user' => $topUser['user'],
             'hours' => $topUser['hours'],
@@ -366,7 +381,7 @@ class HomeController extends Controller
      */
     private function calculateDuration($startTime, $endTime)
     {
-        if (!$endTime) {
+        if (! $endTime) {
             return 0;
         }
 
@@ -395,24 +410,20 @@ class HomeController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(AdminSearchRequest $request, GlobalSearchService $searchService)
     {
-        $keyword = $request->input('keyword');
+        return view('admin.home.search', $searchService->search($request->validated(), $request->user()));
+    }
 
-        // Perform the search
-        $results = Project::where('project_name', 'LIKE', "%{$keyword}%")
-            ->orWhereHas('processes', function ($query) use ($keyword) {
-                $query->where('name', 'LIKE', "%{$keyword}%");
-            })
-            ->orWhereHas('status', function ($query) use ($keyword) {
-                $query->where('name', 'LIKE', "%{$keyword}%");
-            })
-            ->get();
-        // $results = Post::where('title', 'LIKE', "%{$keyword}%")
-        //    ->orWhere('content', 'LIKE', "%{$keyword}%")
-        //    ->get();
+    public function suggestions(AdminSearchRequest $request, GlobalSearchService $searchService)
+    {
+        $results = $searchService->search($request->validated(), $request->user(), true);
 
-        // Return the view with results and the keyword used
-        return view('admin.home.search', compact('results', 'keyword'));
+        return response()->json([
+            'query' => $results['query'],
+            'scope' => $results['activeType'],
+            'counts' => $results['counts'],
+            'results' => $results['results'],
+        ]);
     }
 }

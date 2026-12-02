@@ -213,6 +213,7 @@ Route::middleware(['auth', 'role:admin'])
         // Admin Home Views
         Route::get('/emails', [AdminHome::class, 'emails'])->name('emails');
         Route::get('/dashboard', [AdminHome::class, 'index'])->name('dashboard');
+        Route::get('/search/suggestions', [AdminHome::class, 'suggestions'])->name('search.suggestions');
         Route::get('/search', [AdminHome::class, 'search'])->name('search');
         Route::post('/notifications/read/{id}', [AdminHome::class, 'markRead'])->name('notifications.read');
         Route::delete('/notifications/{id}', [AdminHome::class, 'deleteNotification'])->name('notifications.delete');
