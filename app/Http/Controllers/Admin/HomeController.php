@@ -51,7 +51,10 @@ class HomeController extends Controller
             ->get()
             ->map(function ($project) {
                 return (object) [
+                    'id' => $project->id,
                     'project_name' => $project->project_name,
+                    'auftragsnummer_zt' => $project->auftragsnummer_zt,
+                    'auftragsnummer_zf' => $project->auftragsnummer_zf,
                     'start_time' => $project->start_time,
                     'end_time' => $project->end_time,
                     'status' => $project->status?->name ?? 'unknown',
@@ -61,9 +64,12 @@ class HomeController extends Controller
         // --- Projects Chart ---
         $projectLabels = Project::latest()
             ->take(5)
-            ->pluck('project_name')
-            ->map(function ($name) {
-                return str_replace(['225054_', '225055_', '225056_'], '', $name); // optional cleanup
+            ->get(['auftragsnummer_zt', 'auftragsnummer_zf'])
+            ->map(function ($project) {
+                return collect([
+                    $project->auftragsnummer_zt,
+                    $project->auftragsnummer_zf,
+                ])->filter(fn ($number) => filled($number))->implode(' / ');
             })
             ->toArray();
     
@@ -106,7 +112,7 @@ class HomeController extends Controller
     
         $lowStockMaterials = Material::where($lowStockQuery)
             ->orderBy('quantity')
-            ->take(5)
+            ->take(2)
             ->get();
     
         $lowStockCount = Material::where($lowStockQuery)->count();

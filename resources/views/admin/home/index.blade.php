@@ -119,6 +119,12 @@
         border-radius: 3px;
         padding: 0;
     }
+
+    .zt-tag {
+        display: inline-block; font-size: .68rem; font-weight: 500; color: var(--zt-muted);
+        border: 1px solid var(--zt-line); border-radius: 5px; padding: .05rem .4rem; margin-right: .3rem;
+        background: #FAFBFC;
+    }
 </style>
 
 <div class="container-fluid py-4">
@@ -284,7 +290,11 @@
                     @if(($lowStockMaterials ?? collect())->isNotEmpty())
                         @foreach($lowStockMaterials as $material)
                             <div class="low-stock-item">
-                                <span class="small">{{ Str::limit($material->name, 22) }}</span>
+                                <span class="small">
+                                    <a href="{{ route('admin.tablar.show', [$material->lager_id, $material->id]) }}" class="text-decoration-none text-dark">
+                                        {{ Str::limit($material->name, 22) }}
+                                    </a>
+                                </span>
                                 <span class="low-stock-pill {{ $material->quantity <= 0 ? 'critical' : '' }}">
                                     {{ $material->quantity }} / {{ $material->threshold ?? 0 }} {{ $material->unit }}
                                 </span>
@@ -400,7 +410,19 @@
                         <tbody>
                             @forelse($overdueAndAtRiskProjects as $project)
                                 <tr>
-                                    <td>{{ Str::limit($project->project_name, 28) }}</td>
+                                    <td>
+                                        <a href="{{ route('admin.projects.show', $project->id) }}" class="text-decoration-none text-dark">
+                                            {{ Str::limit($project->project_name, 28) }}
+                                            <span class="mt-1">
+                                                @if($project->auftragsnummer_zt)
+                                                    <a href="{{ route('admin.projects.show', $project) }}" class="zt-tag" title="Auftrag anzeigen">ZT: {{ $project->auftragsnummer_zt }}</a>
+                                                @endif
+                                                @if($project->auftragsnummer_zf)
+                                                    <a href="{{ route('admin.projects.show', $project) }}" class="zt-tag" title="Auftrag anzeigen">ZF: {{ $project->auftragsnummer_zf }}</a>
+                                                @endif
+                                            </span>
+                                        </a>
+                                    </td>
                                     <td>{{ $project->end_time->format('d M Y') }}</td>
                                     <td>
                                         @if($project->end_time->isPast())
@@ -467,7 +489,19 @@
                             @foreach($recentProjects as $project)
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
-                                <td>{{ Str::limit($project->project_name, 30) }}</td>
+                                <td>
+                                    <a href="{{ route('admin.projects.show', $project->id) }}" class="text-decoration-none text-dark">
+                                        {{ Str::limit($project->project_name, 30) }}
+                                        <span class="mt-1">
+                                            @if($project->auftragsnummer_zt)
+                                                <a href="{{ route('admin.projects.show', $project->id) }}" class="zt-tag" title="Auftrag anzeigen">ZT: {{ $project->auftragsnummer_zt }}</a>
+                                            @endif
+                                            @if($project->auftragsnummer_zf)
+                                                <a href="{{ route('admin.projects.show', $project->id) }}" class="zt-tag" title="Auftrag anzeigen">ZF: {{ $project->auftragsnummer_zf }}</a>
+                                            @endif
+                                        </span>
+                                    </a>
+                                </td>
                                 <td>{{ $project->start_time?->format('d M Y') ?? '-' }}</td>
                                 <td>{{ $project->end_time?->format('d M Y') ?? '-' }}</td>
                                 <td>
