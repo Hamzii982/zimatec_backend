@@ -2,24 +2,18 @@
 
 @section('content')
 @php
-    // Guarded with function_exists() — a bare `function` declaration in a Blade
-    // file will fatal with "Cannot redeclare function" the moment this view
-    // renders twice in one PHP process (e.g. under Octane, queue workers, or
-    // simply loading the page twice in one test run). Logic is unchanged.
-    if (! function_exists('secondsToIndustryMinutes')) {
-        function secondsToIndustryMinutes($seconds) {
-            $totalSeconds = (int) round($seconds);
-            $hours = intdiv($totalSeconds, 3600);
-            $remainderSeconds = $totalSeconds % 3600;
+    if (! function_exists('secondsToQuarterHourUnits')) {
+        function secondsToQuarterHourUnits($seconds) {
+            return (int) round($seconds / 900);
+        }
+    }
 
-            $industryMinutes = (int) round(($remainderSeconds / 3600) * 100 / 25) * 25;
+    if (! function_exists('quarterHourUnitsToDisplay')) {
+        function quarterHourUnitsToDisplay($units) {
+            $hours = intdiv($units, 4);
+            $quarter = ($units % 4) * 25;
 
-            if ($industryMinutes >= 100) {
-                $industryMinutes = 0;
-                $hours++;
-            }
-
-            return sprintf('%d,%02d', $hours, $industryMinutes);
+            return sprintf('%d,%02d', $hours, $quarter);
         }
     }
 @endphp
@@ -74,9 +68,9 @@
                                 'position' => $first->position,
                                 'user_name' => $first->user_name,
                                 'is_fallback_attribution' => $group->contains(fn ($row) => (bool) $row->is_fallback_attribution),
-                                'ruestzeit_seconds' => $group->sum('ruestzeit_seconds'),
-                                'mit_aufsicht_seconds' => $group->sum('mit_aufsicht_seconds'),
-                                'ohne_aufsicht_seconds' => $group->sum('ohne_aufsicht_seconds'),
+                                'ruestzeit_quarter_units' => secondsToQuarterHourUnits($group->sum('ruestzeit_seconds')),
+                                'mit_aufsicht_quarter_units' => secondsToQuarterHourUnits($group->sum('mit_aufsicht_seconds')),
+                                'ohne_aufsicht_quarter_units' => secondsToQuarterHourUnits($group->sum('ohne_aufsicht_seconds')),
                             ];
                         })
                         ->values();
@@ -118,9 +112,9 @@
                                     <td>{{ $groupedRow['project']->auftragsnummer_zf ?? '—' }}</td>
                                     <td>{{ $groupedRow['project']->auftragsnummer_zt ?? '—' }}</td>
                                     <td>{{ $groupedRow['position']->name ?? '—' }}</td>
-                                    <td>{{ secondsToIndustryMinutes($groupedRow['ruestzeit_seconds']) }}</td>
-                                    <td>{{ secondsToIndustryMinutes($groupedRow['mit_aufsicht_seconds']) }}</td>
-                                    <td>{{ secondsToIndustryMinutes($groupedRow['ohne_aufsicht_seconds']) }}</td>
+                                    <td>{{ quarterHourUnitsToDisplay($groupedRow['ruestzeit_quarter_units']) }}</td>
+                                    <td>{{ quarterHourUnitsToDisplay($groupedRow['mit_aufsicht_quarter_units']) }}</td>
+                                    <td>{{ quarterHourUnitsToDisplay($groupedRow['ohne_aufsicht_quarter_units']) }}</td>
                                     <td>
                                         @if($groupedRow['user_name'])
                                             {{ $groupedRow['user_name'] }}
@@ -138,9 +132,9 @@
                         <tfoot>
                             <tr class="zt-totals-row">
                                 <td colspan="5">Gesamt</td>
-                                <td>{{ secondsToIndustryMinutes($table['totals']->ruestzeit_seconds) }}</td>
-                                <td>{{ secondsToIndustryMinutes($table['totals']->mit_aufsicht_seconds) }}</td>
-                                <td>{{ secondsToIndustryMinutes($table['totals']->ohne_aufsicht_seconds) }}</td>
+                                <td>{{ quarterHourUnitsToDisplay($groupedRows->sum('ruestzeit_quarter_units')) }}</td>
+                                <td>{{ quarterHourUnitsToDisplay($groupedRows->sum('mit_aufsicht_quarter_units')) }}</td>
+                                <td>{{ quarterHourUnitsToDisplay($groupedRows->sum('ohne_aufsicht_quarter_units')) }}</td>
                                 <td></td>
                             </tr>
                         </tfoot>
