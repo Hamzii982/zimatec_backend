@@ -1,122 +1,83 @@
 @extends('admin.layouts.index')
 
-@section('title', 'Activity Timeline')
-
-@php
-    $currentDate = \Carbon\Carbon::now()->locale('de')->translatedFormat('l, d M Y');
-@endphp
-
 @section('content')
-    <div class="container-fluid py-4">
-
-        {{-- Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h4 class="fw-semi-bold">Activity Timeline</h4>
-            <span class="text-muted">{{ $currentDate }}</span>
-        </div>
-
-        {{-- Filter Section --}}
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card shadow-sm border-0 rounded-3">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">Filter Activity Timeline</h5>
+    <div class="zt-activity container-fluid py-4">
+        <div class="card shadow-sm zt-card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Aktivitäten</h5>
+            </div>
+            <div class="card-body">
+                <form id="activityFilterForm" class="zt-filter-form row g-3">
+                    <div class="col-md-5">
+                        <label for="startDate" class="form-label zt-form-label">Von</label>
+                        <input type="date" id="startDate" class="form-control zt-select"
+                            value="{{ $startDate->format('Y-m-d') }}" required>
                     </div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-4">
-                                <label for="startDate" class="form-label">Start Date</label>
-                                <input type="date" id="startDate" class="form-control" 
-                                    value="{{ $startDate->format('Y-m-d') }}">
-                            </div>
-                            <div class="col-md-4">
-                                <label for="endDate" class="form-label">End Date</label>
-                                <input type="date" id="endDate" class="form-control" 
-                                    value="{{ $endDate->format('Y-m-d') }}">
-                            </div>
-                            <div class="col-md-4 d-flex align-items-end">
-                                <button class="btn btn-primary w-100" id="filterBtn" onclick="updateActivityChart()">
-                                    <i class="bi bi-funnel"></i> Filter
-                                </button>
-                            </div>
-                        </div>
+                    <div class="col-md-5">
+                        <label for="endDate" class="form-label zt-form-label">Bis</label>
+                        <input type="date" id="endDate" class="form-control zt-select"
+                            value="{{ $endDate->format('Y-m-d') }}" required>
                     </div>
-                </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="zt-btn zt-btn--primary w-100" id="filterBtn" type="submit">
+                            <i class="bi bi-funnel"></i> Anwenden
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
 
-        {{-- Charts Section --}}
+        <div id="activityError" class="alert alert-danger d-none" role="alert"></div>
+
         <div class="row g-4 mb-4">
-            {{-- Machine Activity Chart --}}
             <div class="col-lg-6">
-                <div class="card shadow-sm border-0 rounded-3">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">Machine Activity (Last {{ $endDate->diffInDays($startDate) + 1 }} Days)</h5>
+                <div class="card shadow-sm zt-card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">Maschinenzeit</h5>
                     </div>
-                    <div class="card-body" style="position: relative; height: 300px;">
+                    <div class="card-body zt-chart-body">
                         <canvas id="machineActivityChart"></canvas>
                     </div>
-                    <div class="card-footer bg-light text-muted small">
-                        <i class="bi bi-info-circle"></i> Click on a bar to view related time records
-                    </div>
+                    <div class="card-footer">Mit Aufsicht und Ohne Aufsicht</div>
                 </div>
             </div>
-
-            {{-- User Activity Chart --}}
             <div class="col-lg-6">
-                <div class="card shadow-sm border-0 rounded-3">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">User Activity (Last {{ $endDate->diffInDays($startDate) + 1 }} Days)</h5>
+                <div class="card shadow-sm zt-card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">Benutzerzeit</h5>
                     </div>
-                    <div class="card-body" style="position: relative; height: 300px;">
+                    <div class="card-body zt-chart-body">
                         <canvas id="userActivityChart"></canvas>
                     </div>
-                    <div class="card-footer bg-light text-muted small">
-                        <i class="bi bi-info-circle"></i> Click on a bar to view related time records
-                    </div>
+                    <div class="card-footer">Rüstzeit und Mit Aufsicht</div>
                 </div>
             </div>
         </div>
 
-        {{-- Detailed Activity Table --}}
-        <div class="row">
-            <div class="col-12">
-                <div class="card shadow-sm border-0 rounded-3">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">Detailed Activity List</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive-wrapper">
-                            <table class="table table-hover align-middle mb-0" id="activityTable">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>User</th>
-                                        <th>Machine</th>
-                                        <th>Auftrag</th>
-                                        <th>Position</th>
-                                        <th>Duration (Hours)</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="activityTableBody">
-                                    {{-- Populated by JavaScript --}}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+        <div class="card shadow-sm zt-card">
+            <div class="card-header">
+                <h5 class="mb-0">Aktivitätsdetails</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table zt-table zt-table--excel align-middle mb-0" id="activityTable">
+                        <thead>
+                            <tr>
+                                <th>Datum</th>
+                                <th>Benutzer</th>
+                                <th>Maschine</th>
+                                <th>Auftrag</th>
+                                <th>Position</th>
+                                <th>Benutzerzeit (Std.)</th>
+                                <th>Maschinenzeit (Std.)</th>
+                                <th>Aktion</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activityTableBody"></tbody>
+                    </table>
                 </div>
             </div>
         </div>
-    </div>
-
-    {{-- Auftrag/Position tooltip --}}
-    <div id="activityTooltip" class="position-absolute bg-white border border-secondary rounded p-2" 
-        style="display: none; z-index: 1000; max-width: 300px;">
-        <small>
-            <strong>Auftrag:</strong> <span id="tooltipProject"></span><br>
-            <strong>Position:</strong> <span id="tooltipPosition"></span>
-        </small>
     </div>
 
 @endsection
@@ -126,225 +87,130 @@
     <script>
         let machineChart = null;
         let userChart = null;
-        let activityData = null;
+        const chartColors = [
+            'rgba(46, 90, 172, 0.75)',
+            'rgba(30, 122, 70, 0.75)',
+            'rgba(146, 101, 11, 0.75)',
+            'rgba(102, 112, 133, 0.75)',
+            'rgba(179, 38, 30, 0.75)',
+        ];
 
-        // Initialize on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            loadActivityData('{{ $startDate->format('Y-m-d') }}', '{{ $endDate->format('Y-m-d') }}');
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('activityFilterForm').addEventListener('submit', function (event) {
+                event.preventDefault();
+                updateActivityChart();
+            });
+
+            loadActivityData(
+                document.getElementById('startDate').value,
+                document.getElementById('endDate').value
+            );
         });
 
-        /**
-         * Load activity data from server via AJAX
-         */
+        function showActivityError(message) {
+            const errorElement = document.getElementById('activityError');
+            errorElement.textContent = message;
+            errorElement.classList.remove('d-none');
+        }
+
         function loadActivityData(startDate, endDate) {
-            const url = `{{ route('admin.activity-timeline.data') }}?start_date=${startDate}&end_date=${endDate}`;
-            
-            fetch(url)
-                .then(response => response.json())
+            const url = new URL(@json(route('admin.activity-timeline.data')), window.location.origin);
+            url.searchParams.set('start_date', startDate);
+            url.searchParams.set('end_date', endDate);
+
+            fetch(url, { headers: { Accept: 'application/json' } })
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok) {
+                        const validationMessage = data.errors
+                            ? Object.values(data.errors).flat()[0]
+                            : null;
+                        const requestError = new Error('Die Aktivitätsdaten konnten nicht geladen werden.');
+                        requestError.displayMessage = validationMessage || requestError.message;
+                        throw requestError;
+                    }
+
+                    return data;
+                })
                 .then(data => {
-                    activityData = data;
+                    document.getElementById('activityError').classList.add('d-none');
                     renderCharts(data);
                     renderActivityTable(data);
                 })
-                .catch(error => console.error('Error loading activity data:', error));
+                .catch(error => {
+                    console.error('Fehler beim Laden der Aktivitätsdaten:', error);
+                    showActivityError(error.displayMessage || 'Die Aktivitätsdaten konnten nicht geladen werden.');
+                });
         }
 
-        /**
-         * Update charts when filter is applied
-         */
         function updateActivityChart() {
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
-            
+
             if (!startDate || !endDate) {
-                alert('Please select both start and end dates');
+                showActivityError('Bitte wählen Sie ein Start- und Enddatum aus.');
                 return;
             }
 
-            if (new Date(startDate) > new Date(endDate)) {
-                alert('Start date must be before end date');
+            if (startDate > endDate) {
+                showActivityError('Das Startdatum muss vor oder am Enddatum liegen.');
                 return;
             }
 
             loadActivityData(startDate, endDate);
         }
 
-        /**
-         * Render Chart.js charts
-         */
         function renderCharts(data) {
-            // Prepare machine activity data
-            const machineChartData = prepareMachineChartData(data.machineActivity.chartData);
-            renderMachineChart(machineChartData);
-
-            // Prepare user activity data
-            const userChartData = prepareUserChartData(data.userActivity.chartData);
-            renderUserChart(userChartData);
+            renderMachineChart(prepareChartData(data.machineActivity.chartData, 'machine'));
+            renderUserChart(prepareChartData(data.userActivity.chartData, 'user'));
         }
 
-        /**
-         * Prepare machine activity data for Chart.js
-         */
-        function prepareMachineChartData(chartData) {
-            // Group by machine
-            const machineGroups = {};
+        function prepareChartData(chartData, ownerKey) {
+            const groups = Object.create(null);
             chartData.forEach(item => {
-                if (!machineGroups[item.machine]) {
-                    machineGroups[item.machine] = [];
-                }
-                machineGroups[item.machine].push(item);
+                groups[item[ownerKey]] ??= [];
+                groups[item[ownerKey]].push(item);
             });
 
-            // Get all unique dates
-            const allDates = [...new Set(chartData.map(item => item.date))].sort();
-
-            // Create datasets for each machine
-            const datasets = Object.keys(machineGroups).map((machineName, index) => {
-                const colors = [
-                    'rgba(54, 162, 235, 0.7)',
-                    'rgba(75, 192, 192, 0.7)',
-                    'rgba(153, 102, 255, 0.7)',
-                    'rgba(255, 159, 64, 0.7)',
-                    'rgba(201, 203, 207, 0.7)',
-                ];
-
-                const machineData = allDates.map(date => {
-                    const record = machineGroups[machineName].find(item => item.date === date);
-                    return record ? record.hours : 0;
-                });
-
-                return {
-                    label: machineName,
-                    data: machineData,
-                    backgroundColor: colors[index % colors.length],
-                    borderColor: colors[index % colors.length].replace('0.7', '1'),
-                    borderWidth: 1,
-                    machineData: machineGroups[machineName],
-                };
-            });
+            const dates = [...new Set(chartData.map(item => item.date))].sort();
+            const datasets = Object.keys(groups).map((ownerName, index) => ({
+                label: ownerName,
+                data: dates.map(date => {
+                    const item = groups[ownerName].find(entry => entry.date === date);
+                    return item ? item.hours : 0;
+                }),
+                backgroundColor: chartColors[index % chartColors.length],
+                borderColor: chartColors[index % chartColors.length].replace('0.75', '1'),
+                borderWidth: 1,
+            }));
 
             return {
-                labels: allDates.map(date => new Date(date).toLocaleDateString('de-DE', { month: 'short', day: 'numeric' })),
-                datasets: datasets,
-                dates: allDates,
+                labels: dates.map(date => new Date(`${date}T00:00:00`).toLocaleDateString('de-DE', {
+                    day: '2-digit',
+                    month: 'short',
+                })),
+                datasets,
             };
         }
 
-        /**
-         * Prepare user activity data for Chart.js
-         */
-        function prepareUserChartData(chartData) {
-            // Group by user
-            const userGroups = {};
-            chartData.forEach(item => {
-                if (!userGroups[item.user]) {
-                    userGroups[item.user] = [];
-                }
-                userGroups[item.user].push(item);
-            });
-
-            // Get all unique dates
-            const allDates = [...new Set(chartData.map(item => item.date))].sort();
-
-            // Create datasets for each user
-            const datasets = Object.keys(userGroups).map((userName, index) => {
-                const colors = [
-                    'rgba(255, 99, 132, 0.7)',
-                    'rgba(54, 162, 235, 0.7)',
-                    'rgba(75, 192, 192, 0.7)',
-                    'rgba(255, 206, 86, 0.7)',
-                    'rgba(153, 102, 255, 0.7)',
-                ];
-
-                const userData = allDates.map(date => {
-                    const record = userGroups[userName].find(item => item.date === date);
-                    return record ? record.hours : 0;
-                });
-
-                return {
-                    label: userName,
-                    data: userData,
-                    backgroundColor: colors[index % colors.length],
-                    borderColor: colors[index % colors.length].replace('0.7', '1'),
-                    borderWidth: 1,
-                    userData: userGroups[userName],
-                };
-            });
-
-            return {
-                labels: allDates.map(date => new Date(date).toLocaleDateString('de-DE', { month: 'short', day: 'numeric' })),
-                datasets: datasets,
-                dates: allDates,
-            };
-        }
-
-        /**
-         * Render machine activity chart
-         */
         function renderMachineChart(chartData) {
-            const ctx = document.getElementById('machineActivityChart').getContext('2d');
-
             if (machineChart) {
                 machineChart.destroy();
             }
 
-            machineChart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: chartData.labels,
-                    datasets: chartData.datasets,
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    indexAxis: 'y',
-                    scales: {
-                        x: {
-                            title: {
-                                display: true,
-                                text: 'Hours',
-                            },
-                        },
-                    },
-                    plugins: {
-                        legend: {
-                            position: 'top',
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return context.dataset.label + ': ' + context.parsed.x.toFixed(2) + ' hours';
-                                },
-                            },
-                        },
-                    },
-                    onClick: function(event, activeElements) {
-                        if (activeElements.length > 0) {
-                            const element = activeElements[0];
-                            const datasetIndex = element.datasetIndex;
-                            const dataIndex = element.index;
-                            const machineName = chartData.datasets[datasetIndex].label;
-                            const dateStr = chartData.dates[dataIndex];
-                            
-                            // Could navigate to time records filtered by machine and date
-                            console.log(`Machine: ${machineName}, Date: ${dateStr}`);
-                        }
-                    },
-                },
-            });
+            machineChart = createActivityChart('machineActivityChart', chartData);
         }
 
-        /**
-         * Render user activity chart
-         */
         function renderUserChart(chartData) {
-            const ctx = document.getElementById('userActivityChart').getContext('2d');
-
             if (userChart) {
                 userChart.destroy();
             }
 
-            userChart = new Chart(ctx, {
+            userChart = createActivityChart('userActivityChart', chartData);
+        }
+
+        function createActivityChart(canvasId, chartData) {
+            return new Chart(document.getElementById(canvasId).getContext('2d'), {
                 type: 'bar',
                 data: {
                     labels: chartData.labels,
@@ -358,7 +224,7 @@
                         x: {
                             title: {
                                 display: true,
-                                text: 'Hours',
+                                text: 'Stunden',
                             },
                         },
                     },
@@ -368,105 +234,225 @@
                         },
                         tooltip: {
                             callbacks: {
-                                label: function(context) {
-                                    return context.dataset.label + ': ' + context.parsed.x.toFixed(2) + ' hours';
+                                label(context) {
+                                    return `${context.dataset.label}: ${context.parsed.x.toFixed(2)} Stunden`;
                                 },
                             },
                         },
-                    },
-                    onClick: function(event, activeElements) {
-                        if (activeElements.length > 0) {
-                            const element = activeElements[0];
-                            const datasetIndex = element.datasetIndex;
-                            const dataIndex = element.index;
-                            const userName = chartData.datasets[datasetIndex].label;
-                            const dateStr = chartData.dates[dataIndex];
-                            
-                            // Could navigate to time records filtered by user and date
-                            console.log(`User: ${userName}, Date: ${dateStr}`);
-                        }
                     },
                 },
             });
         }
 
-        /**
-         * Render activity detail table
-         */
         function renderActivityTable(data) {
             const tbody = document.getElementById('activityTableBody');
             tbody.innerHTML = '';
 
             if (!data.detailedActivity || data.detailedActivity.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No activity found</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="zt-empty text-center py-4">Keine Aktivitäten für den ausgewählten Zeitraum gefunden.</td></tr>';
                 return;
             }
 
             data.detailedActivity.forEach(activity => {
                 const row = document.createElement('tr');
-                row.className = 'table-row-hover';
-                
-                // Format date
-                const activityDate = new Date(activity.date);
-                const dateStr = activityDate.toLocaleDateString('de-DE');
-                
+                const dateStr = new Date(`${activity.date}T00:00:00`).toLocaleDateString('de-DE');
+                const project = String(activity.project ?? '—');
+                const position = String(activity.position ?? '—');
+                const detailsUrl = @json(route('admin.time.show', ['id' => '__ACTIVITY_ID__']));
+
                 row.innerHTML = `
                     <td><small>${dateStr}</small></td>
-                    <td>${activity.user}</td>
-                    <td>${activity.machine}</td>
+                    <td>${escapeHtml(activity.user)}</td>
+                    <td>${escapeHtml(activity.machine)}</td>
                     <td>
-                        <span class="badge bg-info" data-bs-toggle="tooltip" title="${activity.project}">
-                            ${activity.project.length > 20 ? activity.project.substring(0, 20) + '...' : activity.project}
+                        <span class="zt-tag" title="${escapeHtml(project)}">
+                            ${escapeHtml(project.length > 20 ? project.substring(0, 20) + '...' : project)}
                         </span>
                     </td>
                     <td>
-                        <span class="badge bg-secondary" data-bs-toggle="tooltip" title="${activity.position}">
-                            ${activity.position.length > 15 ? activity.position.substring(0, 15) + '...' : activity.position}
+                        <span class="zt-tag" title="${escapeHtml(position)}">
+                            ${escapeHtml(position.length > 15 ? position.substring(0, 15) + '...' : position)}
                         </span>
                     </td>
-                    <td><strong>${activity.duration.toFixed(2)}</strong></td>
+                    <td><strong>${Number(activity.userDuration).toFixed(2)}</strong></td>
+                    <td><strong>${Number(activity.machineDuration).toFixed(2)}</strong></td>
                     <td>
-                        <a href="{{ route('admin.time.show', ['id' => 'PLACEHOLDER_ID']) }}".replace('PLACEHOLDER_ID', activity.id) class="btn btn-sm btn-outline-primary" title="View Details">
+                        <a href="${detailsUrl.replace('__ACTIVITY_ID__', encodeURIComponent(activity.id))}" class="zt-icon-btn zt-icon-btn--view" title="Details anzeigen" aria-label="Details anzeigen">
                             <i class="bi bi-eye"></i>
                         </a>
                     </td>
                 `;
-                
+
                 tbody.appendChild(row);
             });
+        }
 
-            // Initialize Bootstrap tooltips
-            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
+        function escapeHtml(value) {
+            const element = document.createElement('span');
+            element.textContent = String(value ?? '—');
+            return element.innerHTML;
         }
     </script>
 @endpush
 
 @push('styles')
     <style>
-        .table-row-hover:hover {
-            background-color: #f8f9fa;
+        .zt-activity {
+            --zt-bg: #F5F6F8;
+            --zt-ink: #1B1F24;
+            --zt-muted: #667085;
+            --zt-line: #DFE3E8;
+            color: var(--zt-ink);
+            font-variant-numeric: tabular-nums;
         }
 
-        .card {
-            transition: box-shadow 0.3s ease;
+        .zt-activity .zt-card {
+            border: 1px solid var(--zt-line);
+            border-radius: 10px;
+            overflow: hidden;
         }
 
-        .card:hover {
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+        .zt-activity .zt-card > .card-header {
+            background: var(--zt-ink);
+            color: #fff;
+            border-bottom: none;
         }
 
-        canvas {
+        .zt-activity .zt-card > .card-body {
+            background: var(--zt-bg);
+        }
+
+        .zt-activity .zt-chart-body {
+            height: 300px;
+        }
+
+        .zt-activity .card-footer {
+            background: #FAFBFC;
+            color: var(--zt-muted);
+            font-size: .78rem;
+        }
+
+        .zt-activity .zt-filter-form {
+            background: #fff;
+            border: 1px solid var(--zt-line);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .zt-activity .zt-form-label {
+            color: var(--zt-muted);
+            font-size: .75rem;
+            font-weight: 600;
+        }
+
+        .zt-activity .zt-select {
+            border: 1px solid var(--zt-line);
+            border-radius: 8px;
+            color: var(--zt-ink);
+            font-size: .84rem;
+        }
+
+        .zt-activity .zt-select:focus {
+            border-color: var(--zt-ink);
+            box-shadow: none;
+        }
+
+        .zt-activity .zt-btn {
+            align-items: center;
+            border: 1px solid var(--zt-line);
+            border-radius: 8px;
+            display: inline-flex;
+            font-size: .84rem;
+            font-weight: 500;
+            justify-content: center;
+            padding: .4rem .9rem;
+        }
+
+        .zt-activity .zt-btn--primary {
+            background: var(--zt-ink);
+            border-color: var(--zt-ink);
+            color: #fff;
+        }
+
+        .zt-activity .zt-btn--primary:hover {
+            background: #000;
+            color: #fff;
+        }
+
+        .zt-activity .zt-table--excel {
+            background: #fff;
+            border: 1px solid var(--zt-line);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .zt-activity .zt-table--excel thead th {
+            background: #FAFBFC;
+            border-bottom: 1px solid var(--zt-line);
+            color: var(--zt-muted);
+            font-size: .72rem;
+            font-weight: 600;
+            padding: .6rem .7rem;
+            white-space: nowrap;
+        }
+
+        .zt-activity .zt-table--excel tbody td {
+            border-bottom: 1px solid var(--zt-line);
+            font-size: .84rem;
+            padding: .55rem .7rem;
+        }
+
+        .zt-activity .zt-table--excel tbody tr:hover {
+            background: #FAFBFC;
+        }
+
+        .zt-activity .zt-tag {
+            background: #FAFBFC;
+            border: 1px solid var(--zt-line);
+            border-radius: 5px;
+            color: var(--zt-muted);
+            display: inline-block;
+            font-size: .68rem;
+            font-weight: 500;
+            max-width: 180px;
+            overflow: hidden;
+            padding: .05rem .4rem;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .zt-activity .zt-icon-btn {
+            align-items: center;
+            background: #fff;
+            border: 1px solid var(--zt-line);
+            border-radius: 8px;
+            color: var(--zt-muted);
+            display: inline-flex;
+            height: 34px;
+            justify-content: center;
+            text-decoration: none;
+            width: 34px;
+        }
+
+        .zt-activity .zt-icon-btn--view:hover {
+            border-color: #2E5AAC;
+            color: #2E5AAC;
+        }
+
+        .zt-activity .zt-empty {
+            color: var(--zt-muted);
+            font-size: .85rem;
+        }
+
+        .zt-activity canvas {
             max-height: 300px;
         }
 
-        .badge {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 100%;
+        @media (max-width: 767.98px) {
+            .zt-activity .zt-chart-body {
+                height: 360px;
+            }
         }
     </style>
 @endpush

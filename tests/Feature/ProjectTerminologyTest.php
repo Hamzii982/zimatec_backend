@@ -41,6 +41,31 @@ test('admin Auftrag list links populated company order numbers to the owning det
         );
 });
 
+test('admin Auftrag list paginates 15 projects and retains search filters between pages', function () {
+    Project::factory()->count(16)->create([
+        'project_name' => 'Pagination Auftrag',
+    ]);
+
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+    $firstPage = $this->get(route('admin.projects', ['search' => 'Pagination']));
+
+    $firstPage->assertOk()
+        ->assertViewHas('projects', function ($projects) {
+            return $projects->perPage() === 15
+                && $projects->count() === 15
+                && $projects->currentPage() === 1;
+        })
+        ->assertSee('search=Pagination&amp;page=2', false);
+
+    $this->get(route('admin.projects', ['search' => 'Pagination', 'page' => 2]))
+        ->assertOk()
+        ->assertViewHas('projects', function ($projects) {
+            return $projects->count() === 1
+                && $projects->currentPage() === 2;
+        });
+});
+
 test('Auftragsnummer links do not expose the admin detail page to front users', function () {
     $project = Project::factory()->create([
         'project_name' => 'Front User Auftrag',

@@ -109,14 +109,14 @@
                 <div class="row g-3 mb-2">
                     <div class="col-md-6">
                         <label class="form-label"><strong>Anfang</strong></label>
-                        <input type="datetime-local" name="record_start_time" step="1"
-                            value="{{ \Carbon\Carbon::parse($record->start_time)->format('Y-m-d\TH:i') }}"
+                        <input type="datetime-local" name="record_start_time" id="mainStartTime" step="1"
+                            value="{{ \Carbon\Carbon::parse($record->start_time)->format('Y-m-d\TH:i:s') }}"
                             class="form-control">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label"><strong>Beendet</strong></label>
                         <input type="datetime-local" name="record_end_time" id="mainEndTime" step="1"
-                            value="{{ $record->end_time ? \Carbon\Carbon::parse($record->end_time)->format('Y-m-d\TH:i') : '' }}"
+                            value="{{ $record->end_time ? \Carbon\Carbon::parse($record->end_time)->format('Y-m-d\TH:i:s') : '' }}"
                             class="form-control">
                     </div>
                 </div>
@@ -146,11 +146,12 @@
                                     </td>
                                     <td>
                                         <input type="datetime-local" name="logs[{{ $index }}][start_time]" step="1"
-                                            value="{{ $log->start_time }}" class="form-control form-control-sm w-auto">
+                                            value="{{ \Carbon\Carbon::parse($log->start_time)->format('Y-m-d\TH:i:s') }}"
+                                            class="form-control form-control-sm start-time-field w-auto">
                                     </td>
                                     <td>
                                         <input type="datetime-local" name="logs[{{ $index }}][end_time]"
-                                            value="{{ $log->end_time ?: '' }}"
+                                            value="{{ $log->end_time ? \Carbon\Carbon::parse($log->end_time)->format('Y-m-d\TH:i:s') : '' }}"
                                             step="1"
                                             class="form-control form-control-sm end-time-field w-auto"
                                             {{ $log->end_time ? '' : 'disabled' }}>
@@ -258,6 +259,7 @@
 document.addEventListener('DOMContentLoaded', function () {
 
     // ========== LOGS ==========
+    const mainStartTime = document.getElementById('mainStartTime');
     const mainEndTime = document.getElementById('mainEndTime');
     const logTbody = document.getElementById('logTableBody');
     let logIndex = {{ $record->logs->count() }};
@@ -266,35 +268,49 @@ document.addEventListener('DOMContentLoaded', function () {
         return Array.from(logTbody.querySelectorAll('tr')).filter(row => row.style.display !== 'none');
     }
 
-    function syncMainEndTime() {
+    function syncMainTimes() {
         const rows = getVisibleLogRows();
-        const lastRow = rows.length ? rows[rows.length - 1] : null;
+        let earliestStart = '';
+        let latestEnd = '';
 
-        if (!lastRow) { mainEndTime.value = ''; mainEndTime.classList.add('border-danger'); return; }
+        rows.forEach(row => {
+            const startTime = row.querySelector('.start-time-field')?.value;
+            const endTime = row.querySelector('.end-time-field')?.value;
 
-        const endTimeField = lastRow.querySelector('.end-time-field');
-        const stillRunning = lastRow.querySelector('.still-running');
+            if (startTime && (!earliestStart || startTime < earliestStart)) {
+                earliestStart = startTime;
+            }
 
-        if (stillRunning && stillRunning.checked) {
-            mainEndTime.value = ''; mainEndTime.classList.add('border-danger');
-        } else if (endTimeField && endTimeField.value) {
-            mainEndTime.value = endTimeField.value; mainEndTime.classList.remove('border-danger');
-        } else {
-            mainEndTime.value = ''; mainEndTime.classList.add('border-danger');
-        }
+            if (endTime && (!latestEnd || endTime > latestEnd)) {
+                latestEnd = endTime;
+            }
+        });
+
+        mainStartTime.value = earliestStart;
+        mainStartTime.classList.toggle('border-danger', !earliestStart);
+        mainEndTime.value = latestEnd;
+        mainEndTime.classList.toggle('border-danger', !latestEnd);
+    }
+
+    function isLogTimeField(target) {
+        return target.classList.contains('start-time-field')
+            || target.classList.contains('end-time-field');
     }
 
     document.addEventListener('input', function (e) {
-        if (e.target.classList.contains('end-time-field')) syncMainEndTime();
+        if (isLogTimeField(e.target)) syncMainTimes();
     });
 
     document.addEventListener('change', function (e) {
+        if (isLogTimeField(e.target)) {
+            syncMainTimes();
+        }
         if (e.target.classList.contains('still-running')) {
             const row = e.target.closest('tr');
             const endTimeField = row.querySelector('.end-time-field');
             endTimeField.disabled = e.target.checked;
             if (e.target.checked) endTimeField.value = '';
-            syncMainEndTime();
+            syncMainTimes();
         }
     });
 
@@ -308,14 +324,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     @endforeach
                 </select>
             </td>
-            <td><input type="datetime-local" name="logs[${logIndex}][start_time]" class="form-control form-control-sm w-auto" required></td>
+            <td><input type="datetime-local" name="logs[${logIndex}][start_time]" class="form-control form-control-sm start-time-field w-auto" required></td>
             <td><input type="datetime-local" name="logs[${logIndex}][end_time]" class="form-control form-control-sm end-time-field w-auto" disabled></td>
             <td class="text-center"><input type="checkbox" class="still-running form-check-input" checked></td>
             <td><button type="button" class="btn btn-outline-danger btn-sm removeRowBtn">×</button></td>
         `;
         logTbody.appendChild(newRow);
         logIndex++;
-        syncMainEndTime();
+        syncMainTimes();
     });
 
     document.addEventListener('click', function (e) {
@@ -329,11 +345,11 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 row.remove();
             }
-            syncMainEndTime();
+            syncMainTimes();
         }
     });
 
-    syncMainEndTime();
+    syncMainTimes();
 
     // ========== MANUAL PROCESSES ==========
     const processTbody = document.getElementById('processTableBody');

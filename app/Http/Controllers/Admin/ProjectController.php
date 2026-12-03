@@ -46,7 +46,7 @@ class ProjectController extends Controller
         }
 
         // 4. Get the filtered projects
-        $projects = $query->latest()->get();
+        $projects = $query->latest()->paginate(15)->withQueryString();
 
         // 5. Fetch all statuses to populate the filter dropdown element
         $statuses = ProjectStatus::all();

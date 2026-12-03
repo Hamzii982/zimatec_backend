@@ -239,7 +239,7 @@
                             @if($mostActiveMachine)
                                 <h5 class="fw-bold mb-1">{{ $mostActiveMachine->machine->name ?? 'N/A' }}</h5>
                                 <span class="badge bg-light text-dark border">
-                                    {{ number_format($mostActiveMachine->hours, 2) }} Std. (10 Tage)
+                                    {{ number_format($mostActiveMachine->hours, 2) }} Std. Maschinenzeit (10 Tage)
                                 </span>
                             @else
                                 <p class="text-muted mb-0 small">Keine Aktivität</p>
@@ -265,7 +265,7 @@
                             @if($mostActiveUser)
                                 <h5 class="fw-bold mb-1">{{ $mostActiveUser->user->name ?? 'N/A' }}</h5>
                                 <span class="badge bg-light text-dark border">
-                                    {{ number_format($mostActiveUser->hours, 2) }} Std. (10 Tage)
+                                    {{ number_format($mostActiveUser->hours, 2) }} Std. Benutzerzeit (10 Tage)
                                 </span>
                             @else
                                 <p class="text-muted mb-0 small">Keine Aktivität</p>
@@ -295,8 +295,9 @@
                                         {{ Str::limit($material->name, 22) }}
                                     </a>
                                 </span>
-                                <span class="low-stock-pill {{ $material->quantity <= 0 ? 'critical' : '' }}">
-                                    {{ $material->quantity }} / {{ $material->threshold ?? 0 }} {{ $material->unit }}
+                                <span class="low-stock-pill {{ $material->available_total <= 0 ? 'critical' : '' }}"
+                                    title="Bestand inklusive reservierter und bestellter Mengen">
+                                    {{ $material->available_total }} / {{ $material->threshold }} {{ $material->unit }}
                                 </span>
                             </div>
                         @endforeach
@@ -308,41 +309,121 @@
         </div>
     </div>
 
-    {{-- Machine Utilization Heatmap --}}
+    {{-- Daily working hours and actionable exceptions --}}
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-3 h-100 fade-in-up delay-1">
+                <div class="card-header card-header-clean d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Gebuchte Stunden heute</h5>
+                    <span class="badge bg-light text-dark border fs-6">
+                        {{ number_format($dailyWorkSummary['totalHours'], 2, ',', '.') }} Std.
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <h6 class="fw-semibold">Nach Mitarbeitenden · Top 5</h6>
+                            @forelse($dailyWorkSummary['byUser'] as $entry)
+                                <div class="low-stock-item">
+                                    <span class="small">{{ $entry['name'] }}</span>
+                                    <span class="badge bg-light text-dark border">{{ number_format($entry['hours'], 2, ',', '.') }} Std.</span>
+                                </div>
+                            @empty
+                                <p class="text-muted mb-0 small">Heute noch keine Benutzerzeit gebucht.</p>
+                            @endforelse
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="fw-semibold">Nach Aufträgen · Top 5</h6>
+                            @forelse($dailyWorkSummary['byProject'] as $entry)
+                                <div class="low-stock-item">
+                                    <span class="small">
+                                        <span class="d-block fw-semibold">{{ $entry['orderNumber'] ?: $entry['name'] }}</span>
+                                        @if($entry['orderNumber'])
+                                            <span class="text-muted">{{ Str::limit($entry['name'], 28) }}</span>
+                                        @endif
+                                    </span>
+                                    <span class="badge bg-light text-dark border">{{ number_format($entry['hours'], 2, ',', '.') }} Std.</span>
+                                </div>
+                            @empty
+                                <p class="text-muted mb-0 small">Heute noch keine Projektzeit gebucht.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                    <a href="{{ route('admin.activity-timeline') }}" class="btn btn-sm btn-outline-secondary mt-3">
+                        Zeitübersicht öffnen <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 rounded-3 h-100 fade-in-up delay-2">
+                <div class="card-header card-header-clean">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-circle me-2"></i>Offene Handlungsbedarfe</h5>
+                </div>
+                <div class="card-body">
+                    <a href="{{ route('admin.projects') }}" class="low-stock-item text-decoration-none text-dark">
+                        <span class="small"><i class="bi bi-calendar-x text-danger me-1"></i>Überfällige oder bald fällige Aufträge</span>
+                        <span class="badge {{ $atRiskProjectCount ? 'bg-danger' : 'bg-success' }}">{{ $atRiskProjectCount }}</span>
+                    </a>
+                    <a href="{{ route('admin.lager.index') }}" class="low-stock-item text-decoration-none text-dark">
+                        <span class="small"><i class="bi bi-box-seam text-warning me-1"></i>Material am oder unter Meldebestand</span>
+                        <span class="badge {{ $lowStockCount ? 'bg-warning text-dark' : 'bg-success' }}">{{ $lowStockCount }}</span>
+                    </a>
+                    <a href="{{ route('admin.time.change') }}" class="low-stock-item text-decoration-none text-dark">
+                        <span class="small"><i class="bi bi-pencil-square text-info me-1"></i>Offene Zeitänderungen</span>
+                        <span class="badge {{ $pendingTimeChangeRequestsCount ? 'bg-warning text-dark' : 'bg-success' }}">{{ $pendingTimeChangeRequestsCount }}</span>
+                    </a>
+                    @if(!$atRiskProjectCount && !$lowStockCount && !$pendingTimeChangeRequestsCount)
+                        <p class="text-muted small mb-0 mt-3">Keine offenen Handlungsbedarfe aus diesen Bereichen.</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Machine Activity Heatmap --}}
     <div class="row g-4 mb-4">
         <div class="col-12">
             <div class="card shadow-sm border-0 rounded-3 fade-in-up delay-4">
                 <div class="card-header card-header-clean">
-                    <h5 class="mb-0"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Maschinenauslastung (letzte 10 Tage)</h5>
+                    <h5 class="mb-0"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Maschinenaktivität nach Tagesstunde (letzte 10 Tage)</h5>
                 </div>
                 <div class="card-body table-responsive-wrapper">
-                    @if(empty($utilizationHeatmap['machines']))
+                    @if(empty($activityHeatmap['machines']))
                         <p class="text-muted mb-0 small">Keine Aktivität im Zeitraum</p>
                     @else
+                        @php $heatmapMax = $activityHeatmap['maxHours'] ?: 1; @endphp
                         <table class="table table-sm mb-0 heatmap-table">
                             <thead>
                                 <tr>
                                     <th>Maschine</th>
                                     @for($h = 0; $h < 24; $h++)
-                                        <th class="text-center small text-muted">{{ $h }}</th>
+                                        <th class="text-center small text-muted" title="{{ sprintf('%02d:00–%02d:00', $h, ($h + 1) % 24) }}">
+                                            {{ sprintf('%02d', $h) }}
+                                        </th>
                                     @endfor
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($utilizationHeatmap['machines'] as $i => $name)
-                                    @php $rowMax = max($utilizationHeatmap['data'][$i]) ?: 1; @endphp
+                                @foreach($activityHeatmap['machines'] as $i => $name)
                                     <tr>
                                         <td class="fw-semibold small">{{ Str::limit($name, 18) }}</td>
-                                        @foreach($utilizationHeatmap['data'][$i] as $hours)
-                                            @php $intensity = $hours > 0 ? max(0.15, min(1, $hours / $rowMax)) : 0; @endphp
+                                        @foreach($activityHeatmap['data'][$i] as $hours)
+                                            @php $intensity = $hours > 0 ? min(1, $hours / $heatmapMax) : 0; @endphp
                                             <td class="heatmap-cell" style="background: rgba(0,39,82,{{ $intensity * 0.85 }});"
-                                                title="{{ number_format($hours, 2) }} Std.">
+                                                title="{{ number_format($hours, 2, ',', '.') }} kumulierte Std.">
                                             </td>
                                         @endforeach
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
+                        <div class="d-flex align-items-center gap-2 mt-3 small text-muted">
+                            <span>0 Std.</span>
+                            <span aria-hidden="true" style="width: 120px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgba(0,39,82,0), rgba(0,39,82,.85));"></span>
+                            <span>{{ number_format($heatmapMax, 2, ',', '.') }} Std.</span>
+                        </div>
                     @endif
                 </div>
             </div>
@@ -378,14 +459,14 @@
         <div class="col-md-6">
             <div class="card stat-card shadow-sm h-100 fade-in-up delay-6">
                 <div class="card-body">
-                    <h6 class="fw-semibold mb-2"><i class="bi bi-calendar-event text-info me-1"></i> Anstehende Fristen (30 Tage)</h6>
+                    <h6 class="fw-semibold mb-2"><i class="bi bi-calendar-event text-info me-1"></i> Anstehende Fristen (8–30 Tage)</h6>
                     @forelse($upcomingDeadlines as $project)
                         <div class="low-stock-item">
                             <span class="small">{{ Str::limit($project->project_name, 22) }}</span>
-                            <span class="badge bg-light text-dark border">{{ $project->end_time->format('d M') }}</span>
+                            <span class="badge bg-light text-dark border">{{ $project->end_time->format('d.m.') }}</span>
                         </div>
                     @empty
-                        <p class="text-muted mb-0 small">Keine Fristen in den nächsten 14 Tagen</p>
+                        <p class="text-muted mb-0 small">Keine Fristen im Zeitraum von 8 bis 30 Tagen</p>
                     @endforelse
                 </div>
             </div>
@@ -403,7 +484,7 @@
 
         <div class="col-lg-8">
             <div class="card shadow-sm border-0 rounded-3 h-100 fade-in-up delay-2">
-                <div class="card-header card-header-clean"><h5 class="mb-0">Überfällige & gefährdete Aufträge</h5></div>
+                <div class="card-header card-header-clean"><h5 class="mb-0">Überfällige oder innerhalb von 7 Tagen fällige Aufträge</h5></div>
                 <div class="card-body table-responsive-wrapper">
                     <table class="table table-hover align-middle mb-0">
                         <thead><tr><th>Auftrag</th><th>Ende</th><th>Status</th></tr></thead>
@@ -413,17 +494,17 @@
                                     <td>
                                         <a href="{{ route('admin.projects.show', $project->id) }}" class="text-decoration-none text-dark">
                                             {{ Str::limit($project->project_name, 28) }}
-                                            <span class="mt-1">
-                                                @if($project->auftragsnummer_zt)
-                                                    <a href="{{ route('admin.projects.show', $project) }}" class="zt-tag" title="Auftrag anzeigen">ZT: {{ $project->auftragsnummer_zt }}</a>
-                                                @endif
-                                                @if($project->auftragsnummer_zf)
-                                                    <a href="{{ route('admin.projects.show', $project) }}" class="zt-tag" title="Auftrag anzeigen">ZF: {{ $project->auftragsnummer_zf }}</a>
-                                                @endif
-                                            </span>
                                         </a>
+                                        <div class="mt-1">
+                                            @if($project->auftragsnummer_zt)
+                                                <a href="{{ route('admin.projects.show', $project) }}" class="zt-tag" title="Auftrag anzeigen">ZT: {{ $project->auftragsnummer_zt }}</a>
+                                            @endif
+                                            @if($project->auftragsnummer_zf)
+                                                <a href="{{ route('admin.projects.show', $project) }}" class="zt-tag" title="Auftrag anzeigen">ZF: {{ $project->auftragsnummer_zf }}</a>
+                                            @endif
+                                        </div>
                                     </td>
-                                    <td>{{ $project->end_time->format('d M Y') }}</td>
+                                    <td>{{ $project->end_time->format('d.m.Y') }}</td>
                                     <td>
                                         @if($project->end_time->isPast())
                                             <span class="badge bg-danger">Überfällig · {{ $project->end_time->diffForHumans(null, true) }}</span>
@@ -437,31 +518,6 @@
                             @endforelse
                         </tbody>
                     </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Charts --}}
-    <div class="row g-4">
-        <div class="col-lg-6">
-            <div class="card chart-card shadow-sm border-0 fade-in-up delay-1">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0"><i class="bi bi-bar-chart-fill me-2"></i>Auftragsübersicht</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="projectsChart" height="200"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-6">
-            <div class="card chart-card shadow-sm border-0 fade-in-up delay-2">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Benutzerregistrierungen</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="usersChart" height="200"></canvas>
                 </div>
             </div>
         </div>
@@ -486,35 +542,37 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($recentProjects as $project)
+                            @forelse($recentProjects as $project)
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
                                 <td>
                                     <a href="{{ route('admin.projects.show', $project->id) }}" class="text-decoration-none text-dark">
                                         {{ Str::limit($project->project_name, 30) }}
-                                        <span class="mt-1">
-                                            @if($project->auftragsnummer_zt)
-                                                <a href="{{ route('admin.projects.show', $project->id) }}" class="zt-tag" title="Auftrag anzeigen">ZT: {{ $project->auftragsnummer_zt }}</a>
-                                            @endif
-                                            @if($project->auftragsnummer_zf)
-                                                <a href="{{ route('admin.projects.show', $project->id) }}" class="zt-tag" title="Auftrag anzeigen">ZF: {{ $project->auftragsnummer_zf }}</a>
-                                            @endif
-                                        </span>
                                     </a>
+                                    <div class="mt-1">
+                                        @if($project->auftragsnummer_zt)
+                                            <a href="{{ route('admin.projects.show', $project->id) }}" class="zt-tag" title="Auftrag anzeigen">ZT: {{ $project->auftragsnummer_zt }}</a>
+                                        @endif
+                                        @if($project->auftragsnummer_zf)
+                                            <a href="{{ route('admin.projects.show', $project->id) }}" class="zt-tag" title="Auftrag anzeigen">ZF: {{ $project->auftragsnummer_zf }}</a>
+                                        @endif
+                                    </div>
                                 </td>
-                                <td>{{ $project->start_time?->format('d M Y') ?? '-' }}</td>
-                                <td>{{ $project->end_time?->format('d M Y') ?? '-' }}</td>
+                                <td>{{ $project->start_time?->format('d.m.Y') ?? '-' }}</td>
+                                <td>{{ $project->end_time?->format('d.m.Y') ?? '-' }}</td>
                                 <td>
-                                    @if($project->status == 'completed')
-                                        <span class="badge bg-success">Vollendet</span>
-                                    @elseif($project->status == 'in_progress')
-                                        <span class="badge bg-warning">läuft derzeit</span>
+                                    @if($project->status)
+                                        <span class="badge" style="background-color: {{ $project->status->color ?: '#667085' }}; color: #fff;">
+                                            {{ $project->status->name }}
+                                        </span>
                                     @else
-                                        <span class="badge bg-secondary">Ausstehend</span>
+                                        <span class="badge bg-secondary">Unbekannt</span>
                                     @endif
                                 </td>
                             </tr>
-                            @endforeach
+                            @empty
+                            <tr><td colspan="5" class="text-center text-muted">Keine Aufträge vorhanden.</td></tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
@@ -544,57 +602,6 @@
             }
         }
         requestAnimationFrame(step);
-    });
-
-    const brandBlue = '#002752';
-
-    const projectCtx = document.getElementById('projectsChart').getContext('2d');
-    new Chart(projectCtx, {
-        type: 'bar',
-        data: {
-            labels: @json($projectLabels),
-            datasets: [{
-                label: 'Prozesse pro Auftrag',
-                data: @json($projectData),
-                backgroundColor: 'rgba(0, 39, 82, 0.65)',
-                borderColor: brandBlue,
-                borderWidth: 1,
-                borderRadius: 6,
-                maxBarThickness: 42
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: { duration: 1100, easing: 'easeOutQuart' },
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-        }
-    });
-
-    const userCtx = document.getElementById('usersChart').getContext('2d');
-    new Chart(userCtx, {
-        type: 'line',
-        data: {
-            labels: @json($userLabels),
-            datasets: [{
-                label: 'Benutzerregistrierungen',
-                data: @json($userData),
-                fill: true,
-                backgroundColor: 'rgba(0, 39, 82, 0.12)',
-                borderColor: brandBlue,
-                pointBackgroundColor: brandBlue,
-                pointRadius: 4,
-                tension: 0.35
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: { duration: 1100, easing: 'easeOutQuart' },
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-        }
     });
 
     const statusCtx = document.getElementById('statusChart').getContext('2d');

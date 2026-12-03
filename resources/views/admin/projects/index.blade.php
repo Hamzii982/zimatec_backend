@@ -68,7 +68,7 @@
                         <tbody>
                             @foreach($projects as $index => $project)
                                 <tr>
-                                    <td>{{ $index + 1 }}</td>
+                                    <td>{{ $projects->firstItem() + $index }}</td>
                                     <td>
                                         <span class="fw-bold">{{ $project->project_name }}</span>
                                         <div class="mt-1">
@@ -133,6 +133,10 @@
                         </tbody>
                     </table>
                 </div>
+            @endif
+
+            @if($projects->hasPages())
+                <div class="mt-3">{{ $projects->links() }}</div>
             @endif
         </div>
     </div>
