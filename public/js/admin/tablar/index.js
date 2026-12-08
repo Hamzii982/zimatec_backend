@@ -28,10 +28,14 @@ function setMaterialImagePreview(src) {
     document.getElementById('imagePreviewContainer').classList.toggle('d-none', !src);
 }
 
-function removeMaterialImage() {
-    setMaterialImagePreview('');
+function clearPendingMaterialImage() {
     document.getElementById('image').value = '';
     document.getElementById('imageCaptured').value = '';
+}
+
+function removeMaterialImage() {
+    setMaterialImagePreview('');
+    clearPendingMaterialImage();
     document.getElementById('removeImage').value = editMode && currentId ? '1' : '0';
 }
 
@@ -107,6 +111,7 @@ function openAddModal() {
 
     document.getElementById('modalTitle').innerText = "Neues Material";
     document.getElementById('materialForm').reset();
+    clearPendingMaterialImage();
     setMaterialImagePreview('');
     document.getElementById('removeImage').value = '0';
     document.getElementById('shelfId').value = '';
@@ -124,6 +129,7 @@ function openEditModal(button) {
     const row = button.closest('.clickable-row');
     currentId = row.getAttribute('data-id');
 
+    clearPendingMaterialImage();
     document.getElementById('modalTitle').innerText    = "Material bearbeiten";
     document.getElementById('name').value              = row.getAttribute('data-name');
     document.getElementById('code').value              = row.getAttribute('data-code') ?? '';
@@ -155,6 +161,8 @@ function openEditModal(button) {
 async function saveMaterial() {
     const btn         = event.target;
     const originalText = btn.innerHTML;
+    const isEditing   = editMode;
+    const materialId  = currentId;
 
     const addQty     = parseInt(document.getElementById('addQuantity')?.value || 0);
     const isHolzLager = document.getElementById('sheetLengthMm') !== null;
@@ -227,14 +235,14 @@ async function saveMaterial() {
         formData.append('image', new File([blob], 'capture.jpg', { type: 'image/jpeg' }));
     }
 
-    if (editMode) {
+    if (isEditing) {
         formData.append('_method', 'PUT');
     }
 
     btn.disabled  = true;
     btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Speichern...`;
 
-    const url = editMode ? urls.update(currentId) : urls.store();
+    const url = isEditing ? urls.update(materialId) : urls.store();
 
     console.log("Form Data:", Array.from(formData.entries()));
 
