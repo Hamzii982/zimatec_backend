@@ -154,7 +154,7 @@
                                             value="{{ $log->end_time ? \Carbon\Carbon::parse($log->end_time)->format('Y-m-d\TH:i:s') : '' }}"
                                             step="1"
                                             class="form-control form-control-sm end-time-field w-auto"
-                                            {{ $log->end_time ? '' : 'disabled' }}>
+                                            {{ $log->end_time ? '' : 'readonly' }}>
                                     </td>
                                     <td class="text-center">
                                         <input type="checkbox" class="still-running form-check-input"
@@ -298,19 +298,27 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     document.addEventListener('input', function (e) {
-        if (isLogTimeField(e.target)) syncMainTimes();
+        if (isLogTimeField(e.target)) {
+            syncMainTimes();
+            syncAutomaticProcessForLog(e.target.closest('tr'));
+        }
     });
 
     document.addEventListener('change', function (e) {
         if (isLogTimeField(e.target)) {
             syncMainTimes();
+            syncAutomaticProcessForLog(e.target.closest('tr'));
         }
         if (e.target.classList.contains('still-running')) {
             const row = e.target.closest('tr');
             const endTimeField = row.querySelector('.end-time-field');
-            endTimeField.disabled = e.target.checked;
+            endTimeField.readOnly = e.target.checked;
             if (e.target.checked) endTimeField.value = '';
             syncMainTimes();
+            syncAutomaticProcessForLog(row);
+        }
+        if (e.target.matches('select[name^="logs["][name$="[status_id]"]')) {
+            syncAutomaticProcessForLog(e.target.closest('tr'));
         }
     });
 
@@ -320,12 +328,12 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>
                 <select name="logs[${logIndex}][status_id]" class="form-select form-select-sm" required>
                     @foreach (\App\Models\MachineStatus::where('active', true)->get() as $status)
-                        <option value="{{ $status->id }}">{{ $status->name }}</option>
+                        <option value="{{ $status->id }}" data-status-name="{{ $status->name }}">{{ $status->name }}</option>
                     @endforeach
                 </select>
             </td>
             <td><input type="datetime-local" name="logs[${logIndex}][start_time]" class="form-control form-control-sm start-time-field w-auto" required></td>
-            <td><input type="datetime-local" name="logs[${logIndex}][end_time]" class="form-control form-control-sm end-time-field w-auto" disabled></td>
+            <td><input type="datetime-local" name="logs[${logIndex}][end_time]" class="form-control form-control-sm end-time-field w-auto" readonly></td>
             <td class="text-center"><input type="checkbox" class="still-running form-check-input" checked></td>
             <td><button type="button" class="btn btn-outline-danger btn-sm removeRowBtn">×</button></td>
         `;
@@ -345,6 +353,9 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 row.remove();
             }
+            const statusSelect = row.querySelector('select[name^="logs["][name$="[status_id]"]');
+            const logIndexMatch = statusSelect?.name.match(/^logs\[(\d+)\]/);
+            if (logIndexMatch) removeAutomaticProcessForLog(logIndexMatch[1]);
             syncMainTimes();
         }
     });
@@ -354,6 +365,64 @@ document.addEventListener('DOMContentLoaded', function () {
     // ========== MANUAL PROCESSES ==========
     const processTbody = document.getElementById('processTableBody');
     let processIndex = {{ $record->processes->count() }};
+
+    function removeAutomaticProcessForLog(logIndex) {
+        const processRow = processTbody.querySelector(`tr[data-auto-log-index="${logIndex}"]`);
+        if (!processRow) return;
+
+        processRow.remove();
+        if (!processTbody.querySelector('tr:not(#noProcessRow)')) {
+            const noProcessRow = document.createElement('tr');
+            noProcessRow.id = 'noProcessRow';
+            noProcessRow.innerHTML = '<td colspan="5" class="text-muted">Keine manuellen Prozesse für diesen Datensatz.</td>';
+            processTbody.appendChild(noProcessRow);
+        }
+    }
+
+    function syncAutomaticProcessForLog(logRow) {
+        const statusSelect = logRow?.querySelector('select[name^="logs["][name$="[status_id]"]');
+        if (!statusSelect) return;
+
+        const logIndexMatch = statusSelect.name.match(/^logs\[(\d+)\]/);
+        if (!logIndexMatch) return;
+
+        const logIndex = logIndexMatch[1];
+        const selectedStatus = statusSelect.selectedOptions[0]?.dataset.statusName;
+        let processRow = processTbody.querySelector(`tr[data-auto-log-index="${logIndex}"]`);
+
+        if (selectedStatus !== 'Ohne Aufsicht') {
+            removeAutomaticProcessForLog(logIndex);
+            return;
+        }
+
+        if (!processRow) {
+            const noProcessRow = document.getElementById('noProcessRow');
+            if (noProcessRow) noProcessRow.remove();
+
+            processRow = document.createElement('tr');
+            processRow.dataset.autoLogIndex = logIndex;
+            processRow.innerHTML = `
+                <td><input type="text" name="processes[${processIndex}][name]" value="Ohne Aufsicht (automatisch)" class="form-control form-control-sm" required></td>
+                <td><input type="datetime-local" name="processes[${processIndex}][start_time]" step="1" class="form-control form-control-sm w-auto" required readonly></td>
+                <td><input type="datetime-local" name="processes[${processIndex}][end_time]" step="1" class="form-control form-control-sm process-end-time-field w-auto" readonly></td>
+                <td class="text-center"><input type="checkbox" class="process-still-running form-check-input" disabled></td>
+                <td></td>
+            `;
+            processTbody.appendChild(processRow);
+            processIndex++;
+        }
+
+        const logStartTime = logRow.querySelector('.start-time-field');
+        const logEndTime = logRow.querySelector('.end-time-field');
+        const processStartTime = processRow.querySelector('input[name$="[start_time]"]');
+        const processEndTime = processRow.querySelector('.process-end-time-field');
+        const processStillRunning = processRow.querySelector('.process-still-running');
+
+        processStartTime.value = logStartTime.value;
+        processEndTime.value = logEndTime.value;
+        processEndTime.readOnly = true;
+        processStillRunning.checked = logEndTime.readOnly;
+    }
 
     document.addEventListener('change', function (e) {
         if (e.target.classList.contains('process-still-running')) {

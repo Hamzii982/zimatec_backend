@@ -10,6 +10,7 @@ use App\Services\Time\TimeRecordService;
 use App\Services\Time\WeeklyComparisonService;
 use App\Services\Time\WeeklyOverviewService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TimeController extends Controller
 {
@@ -92,18 +93,32 @@ class TimeController extends Controller
 
     public function storeAndApproveLogs(Request $request, $id)
     {
-        $request->validate([
+        $validated = $request->validate([
             'logs' => 'required|array',
+            'logs.*.id' => ['nullable', 'integer', Rule::exists('time_logs', 'id')->where('time_record_id', $id)],
+            'logs.*.status_id' => 'required|exists:machine_statuses,id',
+            'logs.*.start_time' => 'required|date',
+            'logs.*.end_time' => 'nullable|date',
+            'logs.*.delete' => 'nullable|in:true,false',
+            'processes' => 'nullable|array',
+            'processes.*.id' => ['nullable', 'integer', Rule::exists('processes', 'id')->where('time_record_id', $id)],
+            'processes.*.name' => 'required_with:processes|string|max:255',
+            'processes.*.start_time' => 'required_with:processes|date',
+            'processes.*.end_time' => 'nullable|date',
+            'processes.*.delete' => 'nullable|in:true,false',
             'reason' => 'nullable|string|max:1000',
+            'record_start_time' => 'nullable|date',
+            'record_end_time' => 'nullable|date|after_or_equal:record_start_time',
         ]);
 
         $this->timeChangeRequestService->storeAndApply(
             $id,
             auth()->id(),
-            $request->logs,
-            $request->reason,
-            $request->record_start_time,
-            $request->record_end_time,
+            $validated['logs'],
+            $validated['reason'] ?? null,
+            $validated['record_start_time'] ?? null,
+            $validated['record_end_time'] ?? null,
+            $validated['processes'] ?? [],
         );
 
         return redirect()->back()->with('success', 'Änderungen erfolgreich angewendet und protokolliert.');

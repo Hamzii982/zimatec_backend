@@ -280,3 +280,43 @@ body {
 .submenu .submenu-parent[aria-expanded="true"]::after {
     transform: rotate(-180deg);
 }
+
+/* Main page card headers */
+.content > .container-fluid > div > .card:first-child > .card-header {
+    background: #002752 !important;
+    color: #fff !important;
+    border-bottom: 0 !important;
+    padding: 1rem 1.25rem;
+}
+
+.content > .container-fluid > div > .card:first-child > .card-header h1,
+.content > .container-fluid > div > .card:first-child > .card-header h2,
+.content > .container-fluid > div > .card:first-child > .card-header h3,
+.content > .container-fluid > div > .card:first-child > .card-header h4,
+.content > .container-fluid > div > .card:first-child > .card-header h5,
+.content > .container-fluid > div > .card:first-child > .card-header h6 {
+    color: #fff !important;
+    font-weight: 600;
+}
+
+.content > .container-fluid > div > .card:first-child > .card-header a:not(.dropdown-item),
+.content > .container-fluid > div > .card:first-child > .card-header button:not(.btn-close) {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    border: 1px solid rgba(255, 255, 255, .3) !important;
+    border-radius: 8px;
+    background: transparent !important;
+    color: #fff !important;
+    font-size: .8rem;
+    font-weight: 500;
+    padding: .4rem .75rem;
+    text-decoration: none;
+    transition: background .15s ease;
+}
+
+.content > .container-fluid > div > .card:first-child > .card-header a:not(.dropdown-item):hover,
+.content > .container-fluid > div > .card:first-child > .card-header button:not(.btn-close):hover {
+    background: rgba(255, 255, 255, .1) !important;
+    color: #fff !important;
+}

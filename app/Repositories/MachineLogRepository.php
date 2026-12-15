@@ -22,6 +22,15 @@ class MachineLogRepository
                     ->orWhereHas('bauteile.processes');
             });
 
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('project_name', 'like', "%{$search}%")
+                    ->orWhere('auftragsnummer_zt', 'like', "%{$search}%")
+                    ->orWhere('auftragsnummer_zf', 'like', "%{$search}%");
+            });
+        }
+
         if ($request->filled('project_id')) {
             $query->where('id', $request->project_id);
         }
@@ -54,7 +63,7 @@ class MachineLogRepository
         elseif ($request->filled('day')) {
             $day = Carbon::parse($request->day)->toDateString();
 
-            $query = Project::with([
+            $query->with([
                 'processes' => function ($q) use ($day) {
                     $q->whereDate('start_time', $day)
                         ->orWhereDate('end_time', $day);
@@ -93,14 +102,6 @@ class MachineLogRepository
             $project->procedures = $project->procedures->filter(fn ($p) => $p->processes->isNotEmpty());
         });
 
-        $allProjects = Project::orderBy('project_name')
-            ->where(function ($q) {
-                $q->whereHas('processes')
-                    ->orWhereHas('procedures.processes')
-                    ->orWhereHas('bauteile.processes');
-            })
-            ->get();
-
-        return compact('projects', 'allProjects');
+        return compact('projects');
     }
 }

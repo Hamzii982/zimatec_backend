@@ -107,9 +107,11 @@
     }
 
     /* --- Chart card headers --- */
-    .chart-card .card-header {
+    .chart-card .card-header,
+    .card-header-blue {
         background: linear-gradient(135deg, var(--brand-blue), var(--brand-blue-hover));
         color: #fff;
+        border-bottom: 0;
     }
 
     /* --- Heatmap --- */
@@ -133,7 +135,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4 fade-in-up">
         <div>
             <h4 class="fw-semibold mb-0">{{ $greeting }}, {{ Auth::user()->name }}</h4>
-            <span class="text-muted small">Hier ist dein Überblick für heute</span>
+            {{-- <span class="text-muted small">Hier ist dein Überblick für heute</span> --}}
         </div>
         <span class="text-muted">{{ $currentDate }}</span>
     </div>
@@ -313,7 +315,7 @@
     <div class="row g-4 mb-4">
         <div class="col-lg-7">
             <div class="card shadow-sm border-0 rounded-3 h-100 fade-in-up delay-1">
-                <div class="card-header card-header-clean d-flex justify-content-between align-items-center">
+                <div class="card-header card-header-blue d-flex justify-content-between align-items-center">
                     <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Gebuchte Stunden heute</h5>
                     <span class="badge bg-light text-dark border fs-6">
                         {{ number_format($dailyWorkSummary['totalHours'], 2, ',', '.') }} Std.
@@ -358,7 +360,7 @@
 
         <div class="col-lg-5">
             <div class="card shadow-sm border-0 rounded-3 h-100 fade-in-up delay-2">
-                <div class="card-header card-header-clean">
+                <div class="card-header card-header-blue">
                     <h5 class="mb-0"><i class="bi bi-exclamation-circle me-2"></i>Offene Handlungsbedarfe</h5>
                 </div>
                 <div class="card-body">
@@ -484,7 +486,7 @@
 
         <div class="col-lg-8">
             <div class="card shadow-sm border-0 rounded-3 h-100 fade-in-up delay-2">
-                <div class="card-header card-header-clean"><h5 class="mb-0">Überfällige oder innerhalb von 7 Tagen fällige Aufträge</h5></div>
+                <div class="card-header card-header-blue"><h5 class="mb-0">Überfällige oder innerhalb von 7 Tagen fällige Aufträge</h5></div>
                 <div class="card-body table-responsive-wrapper">
                     <table class="table table-hover align-middle mb-0">
                         <thead><tr><th>Auftrag</th><th>Ende</th><th>Status</th></tr></thead>
@@ -527,7 +529,7 @@
     <div class="row mt-4">
         <div class="col-12">
             <div class="card shadow-sm border-0 rounded-3 fade-in-up delay-3">
-                <div class="card-header card-header-clean">
+                <div class="card-header card-header-blue">
                     <h5 class="mb-0">Aktuelle Aufträge</h5>
                 </div>
                 <div class="card-body table-responsive-wrapper">

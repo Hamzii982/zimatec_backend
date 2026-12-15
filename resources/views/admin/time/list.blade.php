@@ -21,7 +21,7 @@
 
 @section('content')
 @php
-    $isFilterActive = request('user_id') || request('machine_id') || request('project_id') || request('date') || request('status');
+    $isFilterActive = request('user_id') || request('machine_id') || request('project_id') || request('search') || request('date') || request('status');
 @endphp
 
 <div class="zt-compare container">
@@ -157,22 +157,21 @@
 
                     {{-- Filter form --}}
                     <form method="GET" class="zt-filter-form row g-2 mb-4">
+                        <div class="col-md-4">
+                            {{-- <label for="search" class="zt-form-label">Suchen (Name, ZT, ZF)</label> --}}
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text zt-input-icon"><i class="bi bi-search"></i></span>
+                                <input type="text" name="search" id="search" class="form-control zt-select"
+                                    placeholder="Auftragsbezeichnung oder Auftragsnummer..."
+                                    value="{{ request('search') }}">
+                            </div>
+                        </div>
                         <div class="col-md-2">
                             <select name="user_id" class="form-select zt-select">
                                 <option value="">Alle Benutzer</option>
                                 @foreach($users as $user)
                                     <option value="{{ $user->id }}" {{ request('user_id') == $user->id ? 'selected' : '' }}>
                                         {{ $user->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <select name="project_id" class="form-select zt-select">
-                                <option value="">Alle Aufträge</option>
-                                @foreach($projects as $project)
-                                    <option value="{{ $project->id }}" {{ request('project_id') == $project->id ? 'selected' : '' }}>
-                                        {{ $project->project_name }}
                                     </option>
                                 @endforeach
                             </select>
@@ -190,7 +189,7 @@
                         <div class="col-md-2">
                             <input type="date" name="date" class="form-control zt-select" value="{{ request('date') }}">
                         </div>
-                        <div class="col-md-2 d-flex gap-2">
+                        <div class="col-md-2 d-flex align-items-end gap-2">
                             <button type="submit" class="zt-btn zt-btn--primary">Filtern</button>
                             <a href="{{ route('admin.time.records') }}" class="zt-btn zt-btn--ghost">Zurücksetzen</a>
                         </div>

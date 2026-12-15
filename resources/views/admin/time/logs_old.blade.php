@@ -17,20 +17,13 @@
 
       <form method="GET" class="mb-4">
           <div class="row g-2 align-items-center">
-              <div class="col-auto">
-                  <select name="project_id" id="projectFilter" class="form-select form-select-sm">
-                      <option value="">Alle Aufträge</option>
-                      @foreach($allProjects as $proj)
-                          @php
-                            $auftragsnummer = ($proj->auftragsnummer_zt && $proj->auftragsnummer_zf) ? $proj->auftragsnummer_zt ."/".$proj->auftragsnummer_zf :
-                              ((!$proj->auftragsnummer_zt && $proj->auftragsnummer_zf) ? $proj->auftragsnummer_zf :
-                              (($proj->auftragsnummer_zt && !$proj->auftragsnummer_zf) ? $proj->auftragsnummer_zt : ""));
-                          @endphp
-                          <option value="{{ $proj->id }}" {{ request('project_id') == $proj->id ? 'selected' : '' }}>
-                              {{ $proj->project_name }} ({{ $auftragsnummer }})
-                          </option>
-                      @endforeach
-                  </select>
+              <div class="col-md-4 col-sm-12">
+                  <div class="input-group input-group-sm">
+                      <span class="input-group-text"><i class="bi bi-search"></i></span>
+                      <input type="text" name="search" id="projectSearch" class="form-control"
+                          placeholder="Aufträge suchen (Name, ZT, ZF)..."
+                          value="{{ request('search') }}">
+                  </div>
               </div>
 
               <div class="col-auto">

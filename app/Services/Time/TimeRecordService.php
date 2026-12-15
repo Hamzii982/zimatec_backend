@@ -32,6 +32,15 @@ class TimeRecordService
             $query->where('user_id', $request->user_id);
         }
 
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->whereHas('project', function ($projectQuery) use ($search) {
+                $projectQuery->where('project_name', 'like', "%{$search}%")
+                    ->orWhere('auftragsnummer_zt', 'like', "%{$search}%")
+                    ->orWhere('auftragsnummer_zf', 'like', "%{$search}%");
+            });
+        }
+
         if ($request->filled('project_id')) {
             $query->where('project_id', $request->project_id);
         }
@@ -107,8 +116,7 @@ class TimeRecordService
 
         return [
             'records' => $records,
-            'users' => User::all(),
-            'projects' => Project::all(),
+            'users' => User::where('machine_user', true)->get(),
             'machines' => Machine::all(),
             'weeks' => $range->weeks,
             'selectedWeek' => $range->selectedWeek,
@@ -232,7 +240,7 @@ class TimeRecordService
 
         return [
             'record' => $record,
-            'users' => User::all(),
+            'users' => User::where('machine_user', true)->get(),
             'projects' => Project::all(),
             'positions' => Position::where('project_id', $record->project_id)->get(),
             'machines' => Machine::all(),
@@ -265,12 +273,12 @@ class TimeRecordService
 
     public function getRecordWithLogs(int $id): TimeRecord
     {
-        return TimeRecord::with('logs.status')->findOrFail($id);
+        return TimeRecord::with(['logs.status', 'processes'])->findOrFail($id);
     }
 
     public function getShowData(int $id): array
     {
-        $record = TimeRecord::with(['user', 'project', 'machine', 'logs.status'])->findOrFail($id);
+        $record = TimeRecord::with(['user', 'project', 'machine', 'logs.status', 'processes'])->findOrFail($id);
         $statuses = MachineStatus::where('active', true)->get();
         $currentLog = $record->logs()->whereNull('end_time')->latest()->first();
 

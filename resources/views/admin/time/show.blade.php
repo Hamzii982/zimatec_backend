@@ -132,6 +132,32 @@
                     </li>
                 @endforeach
             </ul>
+
+            <h5 class="mt-4">Manuelle Prozesse</h5>
+            @if($record->processes->isNotEmpty())
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Prozess</th>
+                                <th>Beginn</th>
+                                <th>Ende</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($record->processes as $process)
+                                <tr>
+                                    <td>{{ $process->name ?: 'Manueller Prozess' }}</td>
+                                    <td>{{ optional($process->start_time)->format('d.m.Y H:i:s') ?? '—' }}</td>
+                                    <td>{{ optional($process->end_time)->format('d.m.Y H:i:s') ?? 'Laufend' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="text-muted mb-0">Keine manuellen Prozesse vorhanden.</p>
+            @endif
         </div>
     </div>
 </div>
