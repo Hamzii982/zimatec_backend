@@ -527,7 +527,7 @@ class GlobalSearchService
     {
         $route = match ($type) {
             'projects' => ['admin.projects.show', ['project' => $model]],
-            'users' => ['admin.users.profile', ['user' => $model]],
+            'users' => ['admin.users.edit', ['user' => $model]],
             default => $model->lager_id
                 ? ['admin.tablar.show', ['lager_id' => $model->lager_id, 'id' => $model->id]]
                 : null,
