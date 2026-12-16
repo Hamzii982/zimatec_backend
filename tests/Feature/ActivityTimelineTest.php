@@ -70,12 +70,12 @@ test('activity timeline filters log dates and separates user and machine status 
 
     $this->actingAs(User::factory()->create(['role' => 'admin']));
 
-    $this->get(route('admin.activity-timeline'))
+    $this->get(route('admin.time.activity-timeline'))
         ->assertOk()
         ->assertSee('Maschinenzeit')
         ->assertDontSee('Activity Timeline');
 
-    $data = $this->getJson(route('admin.activity-timeline.data', [
+    $data = $this->getJson(route('admin.time.activity-timeline.data', [
         'start_date' => '2026-03-10',
         'end_date' => '2026-03-10',
     ]))->assertOk()->json();
@@ -88,7 +88,7 @@ test('activity timeline filters log dates and separates user and machine status 
         ->and($data['detailedActivity'][0]['userDuration'])->toEqual(3)
         ->and($data['detailedActivity'][0]['machineDuration'])->toEqual(5);
 
-    $nextDayData = $this->getJson(route('admin.activity-timeline.data', [
+    $nextDayData = $this->getJson(route('admin.time.activity-timeline.data', [
         'start_date' => '2026-03-11',
         'end_date' => '2026-03-11',
     ]))->assertOk()->json();
@@ -100,7 +100,7 @@ test('activity timeline filters log dates and separates user and machine status 
 
 test('activity timeline rejects a date range with an end before its start', function () {
     $this->actingAs(User::factory()->create(['role' => 'admin']))
-        ->getJson(route('admin.activity-timeline.data', [
+        ->getJson(route('admin.time.activity-timeline.data', [
             'start_date' => '2026-03-11',
             'end_date' => '2026-03-10',
         ]))

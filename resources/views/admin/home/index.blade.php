@@ -247,7 +247,7 @@
                                 <p class="text-muted mb-0 small">Keine Aktivität</p>
                             @endif
                         </div>
-                        <a href="{{ route('admin.activity-timeline') }}" class="btn btn-sm btn-outline-info">
+                        <a href="{{ route('admin.time.activity-timeline') }}" class="btn btn-sm btn-outline-info">
                             <i class="bi bi-arrow-right"></i>
                         </a>
                     </div>
@@ -273,7 +273,7 @@
                                 <p class="text-muted mb-0 small">Keine Aktivität</p>
                             @endif
                         </div>
-                        <a href="{{ route('admin.activity-timeline') }}" class="btn btn-sm btn-outline-success">
+                        <a href="{{ route('admin.time.activity-timeline') }}" class="btn btn-sm btn-outline-success">
                             <i class="bi bi-arrow-right"></i>
                         </a>
                     </div>
@@ -351,7 +351,7 @@
                             @endforelse
                         </div>
                     </div>
-                    <a href="{{ route('admin.activity-timeline') }}" class="btn btn-sm btn-outline-secondary mt-3">
+                    <a href="{{ route('admin.time.activity-timeline') }}" class="btn btn-sm btn-outline-secondary mt-3">
                         Zeitübersicht öffnen <i class="bi bi-arrow-right ms-1"></i>
                     </a>
                 </div>

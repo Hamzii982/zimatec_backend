@@ -7,15 +7,54 @@
     .qr-material-card {
         height: 100%;
         min-width: 0;
-        border: 1px solid #dee2e6;
+        background-color: #f5f7fa;
+        border: 1px solid #bdc9d6;
         border-radius: .75rem;
+        box-shadow: 0 1px 3px rgba(0, 39, 82, .08);
         cursor: pointer;
-        transition: border-color .15s ease, box-shadow .15s ease;
+        transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+
+    .qr-material-card:hover {
+        background-color: #eef3f8;
+        border-color: #8da1b7;
+        box-shadow: 0 3px 8px rgba(0, 39, 82, .14);
+    }
+
+    .qr-material-card:focus-within {
+        border-color: #2f6cb0;
+        box-shadow: 0 0 0 .2rem rgba(47, 108, 176, .2);
     }
 
     .qr-material-card:has(input:checked) {
+        background-color: #e8edf3;
         border-color: #002752;
-        box-shadow: 0 0 0 .15rem rgba(0, 39, 82, .15);
+        box-shadow: 0 0 0 .15rem rgba(0, 39, 82, .2);
+    }
+
+    .zt-compare {
+        --zt-bg: #F5F6F8;
+        --zt-ink: #1B1F24;
+        --zt-muted: #667085;
+        --zt-line: #DFE3E8;
+        color: var(--zt-ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .zt-card {
+        border: 1px solid var(--zt-line);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .zt-card > .card-header {
+        background: var(--zt-ink);
+        color: #fff;
+        border-bottom: none;
+    }
+
+    .zt-card > .card-body {
+        background: var(--zt-bg);
     }
 
     .qr-material-card__checkbox {
@@ -65,142 +104,145 @@
 @php
     $currentPageIds = $materials->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
     $offPageSelectedIds = array_values(array_diff($selectedIds, $currentPageIds));
-    $filterResetUrl = route('admin.materials.qr-codes.index', request()->except(['search', 'type', 'lager', 'shelf', 'page']));
+    $hasFilters = filled($filters['search'] ?? null)
+        || filled($filters['type'] ?? null)
+        || filled($filters['lager'] ?? null)
+        || filled($filters['shelf'] ?? null);
+    $filterResetUrl = route('admin.lager.materials.qr-codes.index', request()->except(['search', 'type', 'lager', 'shelf', 'page']));
 @endphp
 
-<div class="container-fluid py-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-        <div>
-            <h1 class="h3 mb-1">{{ __('tablar.qr_export.title') }}</h1>
-            {{-- <p class="text-muted mb-0">{{ __('tablar.qr_export.description') }}</p> --}}
+<div class="zt-compare container">
+    <div class="card shadow-sm zt-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">{{ __('tablar.qr_export.title') }}</h5>
         </div>
-        <a href="{{ $filterResetUrl }}" class="btn btn-outline-secondary" id="qrResetFilters">
-            <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ __('tablar.qr_export.reset_filters') }}
-        </a>
-    </div>
+        <div class="card-body">
 
-    <form method="GET" action="{{ route('admin.materials.qr-codes.index') }}" id="qrMaterialSelectionForm">
-        <div id="qrSelectedIdsHidden">
-            @foreach($offPageSelectedIds as $selectedId)
-                <input type="hidden" name="selected[]" value="{{ $selectedId }}" class="qr-selected-hidden">
-            @endforeach
-        </div>
+                <form method="GET" action="{{ route('admin.lager.materials.qr-codes.index') }}" id="qrMaterialSelectionForm">
+                    <div id="qrSelectedIdsHidden">
+                        @foreach($offPageSelectedIds as $selectedId)
+                            <input type="hidden" name="selected[]" value="{{ $selectedId }}" class="qr-selected-hidden">
+                        @endforeach
+                    </div>
 
-        <section class="card shadow-sm mb-4">
-            <div class="card-body">
-                <div class="row g-3 align-items-end">
-                    <div class="col-lg-5">
-                        <label for="qrMaterialSearch" class="form-label">{{ __('tablar.qr_export.search_label') }}</label>
-                        <input
-                            type="search"
-                            name="search"
-                            id="qrMaterialSearch"
-                            class="form-control"
-                            value="{{ $filters['search'] ?? '' }}"
-                            placeholder="{{ __('tablar.qr_export.search_placeholder') }}"
-                        >
+                    <div class="row g-3 align-items-end mb-4">
+                        <div class="col-lg-4">
+                            {{-- <label for="qrMaterialSearch" class="form-label">{{ __('tablar.qr_export.search_label') }}</label> --}}
+                            <input
+                                type="search"
+                                name="search"
+                                id="qrMaterialSearch"
+                                class="form-control"
+                                value="{{ $filters['search'] ?? '' }}"
+                                placeholder="{{ __('tablar.qr_export.search_placeholder') }}"
+                            >
+                        </div>
+                        <div class="col-sm-6 col-lg-2">
+                            {{-- <label for="qrMaterialType" class="form-label">{{ __('tablar.qr_export.type') }}</label> --}}
+                            <select name="type" id="qrMaterialType" class="form-select">
+                                <option value="">{{ __('tablar.qr_export.all_types') }}</option>
+                                @foreach($types as $type)
+                                    <option value="{{ $type->id }}" @selected((string) ($filters['type'] ?? '') === (string) $type->id)>
+                                        {{ $type->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-lg-2">
+                            {{-- <label for="qrMaterialLager" class="form-label">{{ __('tablar.qr_export.lager') }}</label> --}}
+                            <select name="lager" id="qrMaterialLager" class="form-select">
+                                <option value="">{{ __('tablar.qr_export.all_lagers') }}</option>
+                                @foreach($lagers as $lager)
+                                    <option value="{{ $lager->id }}" @selected((string) ($filters['lager'] ?? '') === (string) $lager->id)>
+                                        {{ $lager->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-lg-2">
+                            {{-- <label for="qrMaterialShelf" class="form-label">{{ __('tablar.qr_export.shelf') }}</label> --}}
+                            <input type="text" name="shelf" id="qrMaterialShelf" class="form-control" value="{{ $filters['shelf'] ?? '' }}" placeholder="{{ __('tablar.qr_export.shelf') }}">
+                        </div>
+                        <div class="col-sm-6 col-lg-2 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary flex-grow-1" aria-label="{{ __('tablar.qr_export.apply_filters') }}">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                            </button>
+                            @if($hasFilters)
+                                <a href="{{ $filterResetUrl }}" class="btn btn-outline-secondary text-nowrap" id="qrResetFilters">
+                                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ __('tablar.qr_export.reset_filters') }}
+                                </a>
+                            @endif
+                        </div>
                     </div>
-                    <div class="col-sm-6 col-lg-2">
-                        <label for="qrMaterialType" class="form-label">{{ __('tablar.qr_export.type') }}</label>
-                        <select name="type" id="qrMaterialType" class="form-select">
-                            <option value="">{{ __('tablar.qr_export.all_types') }}</option>
-                            @foreach($types as $type)
-                                <option value="{{ $type->id }}" @selected((string) ($filters['type'] ?? '') === (string) $type->id)>
-                                    {{ $type->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-sm-6 col-lg-2">
-                        <label for="qrMaterialLager" class="form-label">{{ __('tablar.qr_export.lager') }}</label>
-                        <select name="lager" id="qrMaterialLager" class="form-select">
-                            <option value="">{{ __('tablar.qr_export.all_lagers') }}</option>
-                            @foreach($lagers as $lager)
-                                <option value="{{ $lager->id }}" @selected((string) ($filters['lager'] ?? '') === (string) $lager->id)>
-                                    {{ $lager->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-sm-6 col-lg-2">
-                        <label for="qrMaterialShelf" class="form-label">{{ __('tablar.qr_export.shelf') }}</label>
-                        <input type="text" name="shelf" id="qrMaterialShelf" class="form-control" value="{{ $filters['shelf'] ?? '' }}">
-                    </div>
-                    <div class="col-sm-6 col-lg-1 d-grid">
-                        <button type="submit" class="btn btn-primary" aria-label="{{ __('tablar.qr_export.apply_filters') }}">
-                            <i class="bi bi-search" aria-hidden="true"></i>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge text-bg-primary" id="qrSelectedCount">
+                                {{ __('tablar.qr_export.selected_count', ['count' => count($selectedIds)]) }}
+                            </span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="qrSelectPage" aria-pressed="false">
+                                {{ __('tablar.qr_export.select_page') }}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="qrClearSelection">
+                                {{ __('tablar.qr_export.clear_selection') }}
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="qrPrintSelected" data-print-url="{{ route('admin.lager.materials.qr-codes.print') }}" @disabled(count($selectedIds) === 0)>
+                            <i class="bi bi-printer me-1" aria-hidden="true"></i>{{ __('tablar.qr_export.print_selected') }}
                         </button>
                     </div>
-                </div>
-            </div>
-        </section>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div class="d-flex align-items-center gap-2">
-                <span class="badge text-bg-primary" id="qrSelectedCount">
-                    {{ __('tablar.qr_export.selected_count', ['count' => count($selectedIds)]) }}
-                </span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="qrSelectPage" aria-pressed="false">
-                    {{ __('tablar.qr_export.select_page') }}
-                </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="qrClearSelection">
-                    {{ __('tablar.qr_export.clear_selection') }}
-                </button>
-            </div>
-            <button type="button" class="btn btn-primary" id="qrPrintSelected" data-print-url="{{ route('admin.materials.qr-codes.print') }}" @disabled(count($selectedIds) === 0)>
-                <i class="bi bi-printer me-1" aria-hidden="true"></i>{{ __('tablar.qr_export.print_selected') }}
-            </button>
-        </div>
-
-        @if($materials->isEmpty())
-            <div class="alert alert-info">{{ __('tablar.qr_export.no_materials') }}</div>
-        @else
-            <div class="row g-3">
-                @foreach($materials as $material)
-                    <div class="col-sm-6 col-lg-4 col-xl-3">
-                        <label class="qr-material-card card p-3">
-                            <div class="d-flex align-items-start gap-3">
-                                <input
-                                    type="checkbox"
-                                    name="selected[]"
-                                    value="{{ $material->id }}"
-                                    class="form-check-input qr-material-card__checkbox mt-1"
-                                    @checked(in_array((int) $material->id, $selectedIds, true))
-                                    aria-label="{{ __('tablar.qr_export.select_material', ['name' => $material->name]) }}"
-                                >
-                                <span class="qr-material-card__content">
-                                    <span class="d-block fw-semibold text-break">{{ $material->name }}</span>
-                                    <span class="d-block small text-muted">
-                                        {{ __('tablar.qr_export.article_number') }}:
-                                        <code class="qr-material-card__article">{{ filled($material->code) ? $material->code : __('tablar.qr_export.missing_code') }}</code>
-                                    </span>
-                                    @if($material->description)
-                                        <span class="d-block small mt-2 text-break">{{ \Illuminate\Support\Str::limit($material->description, 110) }}</span>
-                                    @endif
-                                    <span class="qr-material-card__badges d-flex flex-wrap gap-1 mt-2">
-                                        @if($material->materialType)
-                                            <span class="badge" style="background-color: {{ $material->materialType->color }}; color: #fff;">
-                                                {{ $material->materialType->name }}
+                    @if($materials->isEmpty())
+                        <div class="alert alert-info">{{ __('tablar.qr_export.no_materials') }}</div>
+                    @else
+                        <div class="row g-3">
+                            @foreach($materials as $material)
+                                <div class="col-sm-6 col-lg-4 col-xl-3">
+                                    <label class="qr-material-card card p-3">
+                                        <div class="d-flex align-items-start gap-3">
+                                            <input
+                                                type="checkbox"
+                                                name="selected[]"
+                                                value="{{ $material->id }}"
+                                                class="form-check-input qr-material-card__checkbox mt-1"
+                                                @checked(in_array((int) $material->id, $selectedIds, true))
+                                                aria-label="{{ __('tablar.qr_export.select_material', ['name' => $material->name]) }}"
+                                            >
+                                            <span class="qr-material-card__content">
+                                                <span class="d-block fw-semibold text-break">{{ $material->name }}</span>
+                                                <span class="d-block small text-muted">
+                                                    {{ __('tablar.qr_export.article_number') }}:
+                                                    <code class="qr-material-card__article">{{ filled($material->code) ? $material->code : __('tablar.qr_export.missing_code') }}</code>
+                                                </span>
+                                                @if($material->description)
+                                                    <span class="d-block small mt-2 text-break">{{ \Illuminate\Support\Str::limit($material->description, 110) }}</span>
+                                                @endif
+                                                <span class="qr-material-card__badges d-flex flex-wrap gap-1 mt-2">
+                                                    @if($material->materialType)
+                                                        <span class="badge" style="background-color: {{ $material->materialType->color }}; color: #fff;">
+                                                            {{ $material->materialType->name }}
+                                                        </span>
+                                                    @endif
+                                                    @if($material->lager)
+                                                        <span class="badge text-bg-secondary">{{ $material->lager->name }}</span>
+                                                    @endif
+                                                    @if($material->shelf?->name || $material->tablar)
+                                                        <span class="badge text-bg-light">{{ $material->shelf?->name ?? $material->tablar }}</span>
+                                                    @endif
+                                                </span>
                                             </span>
-                                        @endif
-                                        @if($material->lager)
-                                            <span class="badge text-bg-secondary">{{ $material->lager->name }}</span>
-                                        @endif
-                                        @if($material->shelf?->name || $material->tablar)
-                                            <span class="badge text-bg-light">{{ $material->shelf?->name ?? $material->tablar }}</span>
-                                        @endif
-                                    </span>
-                                </span>
-                            </div>
-                        </label>
-                    </div>
-                @endforeach
-            </div>
-        @endif
-    </form>
+                                        </div>
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </form>
 
-    <div class="d-flex justify-content-center mt-4">
-        {{ $materials->links() }}
+                <div class="d-flex justify-content-center mt-4">
+                    {{ $materials->links() }}
+                </div>
+        </div>
     </div>
 </div>
 @endsection
@@ -251,10 +293,12 @@
             selectedIds.forEach((id) => currentUrl.searchParams.append('selected[]', id));
             window.history.replaceState(null, '', currentUrl);
 
-            const resetUrl = new URL(resetFiltersLink.href, window.location.origin);
-            removeSelectedParams(resetUrl);
-            selectedIds.forEach((id) => resetUrl.searchParams.append('selected[]', id));
-            resetFiltersLink.href = resetUrl.toString();
+            if (resetFiltersLink) {
+                const resetUrl = new URL(resetFiltersLink.href, window.location.origin);
+                removeSelectedParams(resetUrl);
+                selectedIds.forEach((id) => resetUrl.searchParams.append('selected[]', id));
+                resetFiltersLink.href = resetUrl.toString();
+            }
 
             document.querySelectorAll('.pagination a').forEach((link) => {
                 const pageUrl = new URL(link.href, window.location.origin);

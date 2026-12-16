@@ -80,6 +80,7 @@
             <a href="{{ route('admin.time.logs') }}" class="{{ request()->is('admin/time/logs') ? 'active' : '' }}">Machine Zeiten</a>
             <a href="{{ route('admin.time.records') }}" class="{{ request()->is('admin/time/records*') ? 'active' : '' }}">Mann Zeiten</a>
             <a href="{{ route('admin.time.compare') }}" class="{{ request()->is('admin/time/compare') ? 'active' : '' }}">Zeit Vergleichen</a>
+            <a href="{{ route('admin.time.activity-timeline') }}" class="{{ request()->is('admin/time/activity-timeline') ? 'active' : '' }}">Aktivitäten</a>
             <a href="{{ route('admin.time.change') }}" class="{{ request()->is('admin/time/change') ? 'active' : '' }}">Nachtragsanträge</a>
         </div>
     @endif
@@ -162,8 +163,8 @@
                 class="{{ request()->routeIs('admin.lager.dashboard') ? 'active' : '' }}">
                 Lager Dashboard
             </a>
-            <a href="{{ route('admin.materials.qr-codes.index') }}"
-                class="{{ request()->routeIs('admin.materials.qr-codes.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.lager.materials.qr-codes.index') }}"
+                class="{{ request()->routeIs('admin.lager.materials.qr-codes.*') ? 'active' : '' }}">
                 {{ __('tablar.qr_export.sidebar_link') }}
             </a>
 

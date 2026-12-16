@@ -325,7 +325,7 @@ test('QR selector type filter matches the related material type name', function 
         'lager_id' => $this->lagerId,
     ]);
 
-    $this->get(route('admin.materials.qr-codes.index', ['type' => 'Edel']))
+    $this->get(route('admin.lager.materials.qr-codes.index', ['type' => 'Edel']))
         ->assertOk()
         ->assertViewHas('materials', fn ($materials) => $materials->total() === 1
             && $materials->first()->is($material))

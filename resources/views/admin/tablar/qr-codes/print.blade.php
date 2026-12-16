@@ -4,6 +4,51 @@
 
 @push('styles')
 <style>
+    .zt-compare {
+        --zt-bg: #F5F6F8;
+        --zt-ink: #1B1F24;
+        --zt-muted: #667085;
+        --zt-line: #DFE3E8;
+        color: var(--zt-ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .zt-card {
+        border: 1px solid var(--zt-line);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .zt-card > .card-header {
+        background: var(--zt-ink);
+        color: #fff;
+        border-bottom: none;
+    }
+
+    .zt-card > .card-body {
+        background: var(--zt-bg);
+    }
+
+    .zt-export-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        border: 1px solid rgba(255, 255, 255, .25);
+        border-radius: 8px;
+        background: transparent;
+        color: #fff;
+        font-size: .8rem;
+        font-weight: 500;
+        padding: .4rem .75rem;
+        text-decoration: none;
+        transition: background .15s;
+    }
+
+    .zt-export-btn:hover {
+        background: rgba(255, 255, 255, .1);
+        color: #fff;
+    }
+
     .qr-print-document {
         width: min(100%, 202mm);
         margin: 0 auto;
@@ -81,6 +126,19 @@
             visibility: hidden !important;
         }
 
+        .zt-compare,
+        .zt-card,
+        .zt-card > .card-body {
+            position: static !important;
+            width: auto !important;
+            max-width: none !important;
+            overflow: visible !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+
         .qr-print-document,
         .qr-print-document * {
             visibility: visible !important;
@@ -115,46 +173,49 @@
 @endpush
 
 @section('content')
-<div class="container-fluid py-3 qr-print-document">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none">
-        <div>
-            <h1 class="h3 mb-1">{{ __('tablar.qr_export.print_title') }}</h1>
-            {{-- <p class="text-muted mb-0">{{ __('tablar.qr_export.print_help') }}</p> --}}
+<div class="zt-compare container">
+    <div class="card shadow-sm zt-card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="mb-0">{{ __('tablar.qr_export.print_title') }}</h5>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="zt-export-btn" onclick="window.print()">
+                    <i class="bi bi-printer me-1" aria-hidden="true"></i>{{ __('tablar.qr_export.print_now') }}
+                </button>
+                <a href="{{ route('admin.lager.materials.qr-codes.index', ['selected' => $selectedIds]) }}" class="zt-export-btn">
+                    {{ __('tablar.qr_export.back_to_selection') }}
+                </a>
+            </div>
         </div>
-        <div class="d-flex gap-2">
-            <button type="button" class="btn btn-primary" onclick="window.print()">
-                <i class="bi bi-printer me-1" aria-hidden="true"></i>{{ __('tablar.qr_export.print_now') }}
-            </button>
-            <a href="{{ route('admin.materials.qr-codes.index', ['selected' => $selectedIds]) }}" class="btn btn-outline-secondary">
-                {{ __('tablar.qr_export.back_to_selection') }}
-            </a>
+
+        <div class="card-body">
+            <div class="qr-print-document">
+                <table class="qr-print-table" aria-label="{{ __('tablar.qr_export.print_page') }}">
+                    <tbody>
+                        @foreach($rows as $row)
+                            <tr>
+                                @foreach($row as $label)
+                                    <td>
+                                        <article class="qr-print-label">
+                                            <img
+                                                src="data:image/svg+xml;base64,{{ base64_encode($label['qrSvg']) }}"
+                                                alt="{{ __('tablar.qr_export.qr_alt', ['name' => $label['material']->name]) }}"
+                                            >
+                                            @if(filled($label['material']->code))
+                                                <span class="qr-print-label__article">{{ $label['material']->code }}</span>
+                                            @endif
+                                            <span class="qr-print-label__name">{{ $label['material']->name }}</span>
+                                        </article>
+                                    </td>
+                                @endforeach
+                                @for($emptyCell = $row->count(); $emptyCell < 5; $emptyCell++)
+                                    <td class="qr-print-table__empty" aria-hidden="true"></td>
+                                @endfor
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-
-    <table class="qr-print-table" aria-label="{{ __('tablar.qr_export.print_page') }}">
-        <tbody>
-            @foreach($rows as $row)
-                <tr>
-                    @foreach($row as $label)
-                        <td>
-                            <article class="qr-print-label">
-                                <img
-                                    src="data:image/svg+xml;base64,{{ base64_encode($label['qrSvg']) }}"
-                                    alt="{{ __('tablar.qr_export.qr_alt', ['name' => $label['material']->name]) }}"
-                                >
-                                @if(filled($label['material']->code))
-                                    <span class="qr-print-label__article">{{ $label['material']->code }}</span>
-                                @endif
-                                <span class="qr-print-label__name">{{ $label['material']->name }}</span>
-                            </article>
-                        </td>
-                    @endforeach
-                    @for($emptyCell = $row->count(); $emptyCell < 5; $emptyCell++)
-                        <td class="qr-print-table__empty" aria-hidden="true"></td>
-                    @endfor
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
 </div>
 @endsection

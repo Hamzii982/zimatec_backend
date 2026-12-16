@@ -114,7 +114,7 @@
         }
 
         function loadActivityData(startDate, endDate) {
-            const url = new URL(@json(route('admin.activity-timeline.data')), window.location.origin);
+            const url = new URL(@json(route('admin.time.activity-timeline.data')), window.location.origin);
             url.searchParams.set('start_date', startDate);
             url.searchParams.set('end_date', endDate);
 

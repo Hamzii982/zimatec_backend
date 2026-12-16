@@ -207,8 +207,6 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::get('/materials/{material}/qr', [AdminTablarController::class, 'downloadQr'])
-            ->name('materials.qr.download');
 
         // Admin Home Views
         Route::get('/emails', [AdminHome::class, 'emails'])->name('emails');
@@ -362,12 +360,11 @@ Route::middleware(['auth', 'role:admin'])
                 Route::post('/time/change/accept/{id}', [TimeController::class, 'acceptChange'])->name('time.change.accept');
                 Route::post('/time/change/reject/{id}', [TimeController::class, 'rejectChange'])->name('time.change.reject');
                 Route::get('/time/project/positions', [TimeController::class, 'thisProjectPositions'])->name('time.project.positions');
+                // Activity Timeline Routes
+                Route::get('/time/activity-timeline', [ActivityTimelineController::class, 'index'])->name('time.activity-timeline');
+                Route::get('/time/activity-timeline/data', [ActivityTimelineController::class, 'getActivityData'])->name('time.activity-timeline.data');
             });
         }
-
-        // Activity Timeline Routes
-        Route::get('/activity-timeline', [ActivityTimelineController::class, 'index'])->name('activity-timeline');
-        Route::get('/activity-timeline/data', [ActivityTimelineController::class, 'getActivityData'])->name('activity-timeline.data');
 
         // Supplier Routes
         if (config('modules.suppliers')) {
@@ -388,10 +385,12 @@ Route::middleware(['auth', 'role:admin'])
         // Projects Routes
         if (config('modules.tablar')) {
             Route::middleware('module:tablar,read')->group(function () {
-                Route::get('/materials/qr-codes', [AdminTablarController::class, 'qrCodes'])
-                    ->name('materials.qr-codes.index');
-                Route::post('/materials/qr-codes/print', [AdminTablarController::class, 'printQrCodes'])
-                    ->name('materials.qr-codes.print');
+                Route::get('/lager/materials/qr-codes', [AdminTablarController::class, 'qrCodes'])
+                    ->name('lager.materials.qr-codes.index');
+                Route::post('/lager/materials/qr-codes/print', [AdminTablarController::class, 'printQrCodes'])
+                    ->name('lager.materials.qr-codes.print');
+                Route::get('/lager/materials/{material}/qr', [AdminTablarController::class, 'downloadQr'])
+                    ->name('lager.materials.qr.download');
 
                 // Lager CRUD
                 Route::get('/lager/dashboard', [AdminTablarController::class, 'dashboard'])->name('lager.dashboard');

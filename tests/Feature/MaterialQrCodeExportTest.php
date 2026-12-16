@@ -60,7 +60,7 @@ test('QR export selector searches materials across warehouses and applies all fi
         'lager_id' => 2,
     ]);
 
-    $response = $this->get(route('admin.materials.qr-codes.index', [
+    $response = $this->get(route('admin.lager.materials.qr-codes.index', [
         'search' => 'CNC',
         'type' => $fraeserType->id,
         'lager' => $lager->id,
@@ -73,6 +73,8 @@ test('QR export selector searches materials across warehouses and applies all fi
                 && $materials->first()->is($material);
         })
         ->assertSee('id="qrSelectPage"', false)
+        ->assertSee('id="qrResetFilters"', false)
+        ->assertSee('zt-card', false)
         ->assertSee('qr-material-card__article', false)
         ->assertSee('name="type"', false)
         ->assertSee('name="lager"', false)
@@ -81,7 +83,7 @@ test('QR export selector searches materials across warehouses and applies all fi
         ->assertSee($fraeserType->name)
         ->assertSee($lager->name);
 
-    $descriptionSearch = $this->get(route('admin.materials.qr-codes.index', [
+    $descriptionSearch = $this->get(route('admin.lager.materials.qr-codes.index', [
         'search' => 'CNC-Kühlung',
     ]));
     $descriptionSearch->assertOk()
@@ -90,7 +92,7 @@ test('QR export selector searches materials across warehouses and applies all fi
                 && $materials->first()->is($descriptionMatch);
         });
 
-    $qrSearch = $this->get(route('admin.materials.qr-codes.index', [
+    $qrSearch = $this->get(route('admin.lager.materials.qr-codes.index', [
         'search' => route('materials.scan', ['material' => $material->id]),
     ]));
     $qrSearch->assertOk()
@@ -99,7 +101,7 @@ test('QR export selector searches materials across warehouses and applies all fi
                 && $materials->first()->is($material);
         });
 
-    $articleNumberSearch = $this->get(route('admin.materials.qr-codes.index', [
+    $articleNumberSearch = $this->get(route('admin.lager.materials.qr-codes.index', [
         'search' => 'ART-CNC-42',
     ]));
     $articleNumberSearch->assertOk()
@@ -121,7 +123,7 @@ test('selector treats LIKE wildcard characters as literal search text', function
         'lager_id' => 2,
     ]);
 
-    $this->get(route('admin.materials.qr-codes.index', ['search' => '%']))
+    $this->get(route('admin.lager.materials.qr-codes.index', ['search' => '%']))
         ->assertOk()
         ->assertViewHas('materials', function ($materials) use ($literalMatch) {
             return $materials->total() === 1
@@ -141,7 +143,7 @@ test('selected material IDs are retained when browsing another page', function (
     }
 
     $selectedMaterial = $materials->first();
-    $response = $this->get(route('admin.materials.qr-codes.index', [
+    $response = $this->get(route('admin.lager.materials.qr-codes.index', [
         'selected' => [$selectedMaterial->id],
         'page' => 2,
     ]));
@@ -150,7 +152,8 @@ test('selected material IDs are retained when browsing another page', function (
         ->assertViewHas('selectedIds', function ($selectedIds) use ($selectedMaterial) {
             return $selectedIds === [$selectedMaterial->id];
         })
-        ->assertSee('name="selected[]" value="'.$selectedMaterial->id.'" class="qr-selected-hidden"', false);
+        ->assertSee('name="selected[]" value="'.$selectedMaterial->id.'" class="qr-selected-hidden"', false)
+        ->assertDontSee('id="qrResetFilters"', false);
 });
 
 test('print action renders selected QR codes with their existing scan payloads and article numbers', function () {
@@ -166,7 +169,7 @@ test('print action renders selected QR codes with their existing scan payloads a
         'lager_id' => 2,
     ]);
 
-    $response = $this->post(route('admin.materials.qr-codes.print'), [
+    $response = $this->post(route('admin.lager.materials.qr-codes.print'), [
         'selected' => [$material->id, $materialWithoutCode->id],
     ]);
 
@@ -196,27 +199,27 @@ test('print action rejects empty duplicate and nonexistent selections', function
         'lager_id' => 2,
     ]);
 
-    $this->post(route('admin.materials.qr-codes.print'), [])
+    $this->post(route('admin.lager.materials.qr-codes.print'), [])
         ->assertSessionHasErrors('selected');
 
-    $this->post(route('admin.materials.qr-codes.print'), [
+    $this->post(route('admin.lager.materials.qr-codes.print'), [
         'selected' => [$material->id, $material->id],
     ])->assertSessionHasErrors('selected.1');
 
-    $this->post(route('admin.materials.qr-codes.print'), [
+    $this->post(route('admin.lager.materials.qr-codes.print'), [
         'selected' => [999999],
     ])->assertSessionHasErrors('selected.0');
 });
 
 test('QR export routes remain admin-only', function () {
     auth()->logout();
-    $this->get(route('admin.materials.qr-codes.index'))->assertRedirect(route('login'));
+    $this->get(route('admin.lager.materials.qr-codes.index'))->assertRedirect(route('login'));
 
     $this->actingAs(User::factory()->create(['role' => 'user']))
-        ->get(route('admin.materials.qr-codes.index'))
+        ->get(route('admin.lager.materials.qr-codes.index'))
         ->assertForbidden();
 
     $this->actingAs(User::factory()->create(['role' => 'user']))
-        ->post(route('admin.materials.qr-codes.print'), ['selected' => [1]])
+        ->post(route('admin.lager.materials.qr-codes.print'), ['selected' => [1]])
         ->assertForbidden();
 });
